@@ -5,6 +5,7 @@ import type {
 import { formatSensitiveMoney } from '../../../../i18n/formatters';
 import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 import { AccountItem } from './AccountItem';
+import { AccountEmptyState } from './AccountEmptyState';
 
 interface AccountTypeSectionProps {
   accountType: AccountViewModelType;
@@ -12,6 +13,8 @@ interface AccountTypeSectionProps {
   accounts: AccountViewModel[];
   accountCount: number;
   totalBalance: number;
+  onAddAccount: (accountType: AccountViewModelType) => void;
+  onEditAccount: (account: AccountViewModel) => void;
   isLoading?: boolean;
 }
 
@@ -21,6 +24,8 @@ export function AccountTypeSection({
   accounts,
   accountCount,
   totalBalance,
+  onAddAccount,
+  onEditAccount,
   isLoading = false,
 }: AccountTypeSectionProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
@@ -40,13 +45,18 @@ export function AccountTypeSection({
       {isLoading ? (
         <p role="status">正在載入帳戶…</p>
       ) : accounts.length === 0 ? (
-        <p className="account-type-section__empty" role="status">
-          尚未建立帳戶
-        </p>
+        <AccountEmptyState
+          accountTypeLabel={title}
+          onAddAccount={() => onAddAccount(accountType)}
+        />
       ) : (
         <div className="account-type-section__list">
           {accounts.map((account) => (
-            <AccountItem key={account.id} account={account} />
+            <AccountItem
+              key={account.id}
+              account={account}
+              onEdit={onEditAccount}
+            />
           ))}
         </div>
       )}

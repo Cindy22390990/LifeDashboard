@@ -13,6 +13,7 @@ export const dashboardV4Keys = {
   },
   accounts: {
     all: () => ['accounts'] as const,
+    editDetails: (id: string) => ['accounts', 'edit-details', id] as const,
   },
   categories: {
     all: () => ['categories'] as const,

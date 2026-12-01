@@ -4,9 +4,10 @@ import type { AccountViewModel } from '../../../pages/dashboard-v4/accounts/type
 
 interface AccountItemProps {
   account: AccountViewModel;
+  onEdit: (account: AccountViewModel) => void;
 }
 
-export function AccountItem({ account }: AccountItemProps) {
+export function AccountItem({ account, onEdit }: AccountItemProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
 
   return (
@@ -19,6 +20,14 @@ export function AccountItem({ account }: AccountItemProps) {
       <strong className="account-item__balance">
         {formatSensitiveMoney(account.balance, 'zh-TW', isAmountHidden)}
       </strong>
+      <button
+        className="account-item__edit-button"
+        type="button"
+        onClick={() => onEdit(account)}
+        aria-label={`編輯${account.name}`}
+      >
+        編輯
+      </button>
     </article>
   );
 }

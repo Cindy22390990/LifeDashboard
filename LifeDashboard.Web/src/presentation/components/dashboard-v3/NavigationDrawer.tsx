@@ -18,7 +18,7 @@ interface NavigationDrawerProps {
 const primaryNavigation = [
   { key: 'dashboard', icon: '⌂', active: true, to: '/dashboard' },
   { key: 'ledger', icon: '≡', active: false, to: '/dashboard-v4/transactions' },
-  { key: 'accounts', icon: '▣', active: false, to: '/accounts' },
+  { key: 'accounts', icon: '▣', active: false, to: '/dashboard-v4/accounts' },
   { key: 'goals', icon: '◎', active: false, to: '/dashboard-v4/goals' },
   { key: 'reports', icon: '▤', active: false },
 ];
@@ -50,7 +50,7 @@ export default function NavigationDrawer({
     const routeByKey: Partial<Record<typeof item.key, string>> = {
       dashboard: '/dashboard',
       ledger: '/dashboard-v4/transactions',
-      accounts: '/accounts',
+      accounts: '/dashboard-v4/accounts',
       goals: '/dashboard-v4/goals',
     };
     const route = routeByKey[item.key];

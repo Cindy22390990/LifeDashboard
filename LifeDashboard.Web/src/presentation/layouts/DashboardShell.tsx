@@ -20,7 +20,11 @@ export function DashboardShell() {
   const location = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [businessDate, setBusinessDate] = useState<string | null>(() =>
-    ['/dashboard-v4/transactions', '/dashboard-v4/goals'].includes(location.pathname)
+    [
+      '/dashboard-v4/transactions',
+      '/dashboard-v4/accounts',
+      '/dashboard-v4/goals',
+    ].includes(location.pathname)
       ? getLocalDateIso()
       : null,
   );
