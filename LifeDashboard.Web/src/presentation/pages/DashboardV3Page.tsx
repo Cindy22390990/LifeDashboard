@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { IDashboardDataSource } from '../../application/dashboard/ports/IDashboardDataSource';
 import { useDashboardData } from '../../application/dashboard/useDashboardData';
@@ -9,13 +10,13 @@ import CalendarSection, {
 } from '../components/dashboard-v3/CalendarSection';
 import GoalProgressWidget from '../components/dashboard-v3/GoalProgressWidget';
 import HeroStats from '../components/dashboard-v3/HeroStats';
-import NavigationDrawer from '../components/dashboard-v3/NavigationDrawer';
 import RecentTransactionsWidget from '../components/dashboard-v3/RecentTransactionsWidget';
 import ReportsPlaceholder from '../components/dashboard-v3/ReportsPlaceholder';
 import TransactionBottomSheet from '../components/dashboard-v3/TransactionBottomSheet';
 import { formatDate } from '../../i18n/formatters';
 import type { ICreateTransactionPayload } from '../../domain/Transaction';
 import { TransactionType } from '../../domain/Transaction';
+import type { DashboardShellOutletContext } from '../layouts/DashboardShell';
 import './DashboardV3Page.css';
 
 interface DashboardV3PageProps {
@@ -23,7 +24,6 @@ interface DashboardV3PageProps {
 }
 
 export default function DashboardV3Page({ dataSource }: DashboardV3PageProps) {
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isTransactionSheetOpen, setIsTransactionSheetOpen] = useState(false);
   const [transactionDefaultDate, setTransactionDefaultDate] = useState('');
   const [toastMessage, setToastMessage] = useState('');
@@ -32,14 +32,12 @@ export default function DashboardV3Page({ dataSource }: DashboardV3PageProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const { data, isLoading, error, retry } = useDashboardData(dataSource);
+  const { setBusinessDate } =
+    useOutletContext<DashboardShellOutletContext>();
 
-  const handleReportsClick = () => {
-    setIsDrawerOpen(false);
-    document.getElementById('reports-placeholder')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  };
+  useLayoutEffect(() => {
+    setBusinessDate(data?.meta.businessDate ?? null);
+  }, [data?.meta.businessDate, setBusinessDate]);
 
   useEffect(() => () => {
     if (toastTimerRef.current !== null) {
@@ -71,35 +69,7 @@ export default function DashboardV3Page({ dataSource }: DashboardV3PageProps) {
   };
 
   return (
-    <div className="dashboard-v3">
-      <header className="dashboard-v3__topbar">
-        <div className="dashboard-v3__topbar-start">
-          <button
-            aria-label={t('dashboard.openNavigation')}
-            className="dashboard-v3__menu-trigger"
-            onClick={() => setIsDrawerOpen(true)}
-            type="button"
-          >
-            <span />
-            <span />
-            <span />
-          </button>
-          <strong>{t('dashboard.title')}</strong>
-        </div>
-        <div className="dashboard-v3__topbar-end">
-          {data && (
-            <time dateTime={data.meta.businessDate}>
-              {formatDate(data.meta.businessDate, locale, {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </time>
-          )}
-          <span className="dashboard-v3__user-avatar" aria-label="Cindy">C</span>
-        </div>
-      </header>
-
+    <>
       <main className="dashboard-v3__main">
         {data ? (
           <>
@@ -161,11 +131,6 @@ export default function DashboardV3Page({ dataSource }: DashboardV3PageProps) {
         )}
       </main>
 
-      <NavigationDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        onReportsClick={handleReportsClick}
-      />
       <TransactionBottomSheet
         defaultDate={transactionDefaultDate}
         isOpen={isTransactionSheetOpen}
@@ -181,6 +146,6 @@ export default function DashboardV3Page({ dataSource }: DashboardV3PageProps) {
           {toastMessage}
         </div>
       )}
-    </div>
+    </>
   );
 }

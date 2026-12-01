@@ -53,6 +53,13 @@ public interface IV4TransactionService
         QuickCreateTransactionRequest request,
         DateOnly businessDate,
         CancellationToken cancellationToken);
+
+    /// <param name="utcToday">伺服器 UTC 今天；用來檢查未來日期。</param>
+    Task<V4TransactionItemDto> CreateAsync(
+        Guid userId,
+        CreateV4TransactionRequest request,
+        DateOnly utcToday,
+        CancellationToken cancellationToken);
 }
 
 public interface IUserPreferenceService

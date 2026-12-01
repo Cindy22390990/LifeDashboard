@@ -9,7 +9,9 @@ public sealed record V4TransactionProjection(
     Guid? AccountId,
     string? AccountName,
     Guid? CategoryId,
-    string? CategoryName);
+    string? CategoryName,
+    Guid? ToAccountId,
+    string? ToAccountName);
 
 public sealed record V4TransactionListProjection(
     decimal TotalIncome,

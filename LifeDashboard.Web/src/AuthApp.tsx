@@ -12,7 +12,7 @@ import DashboardV3Page from './presentation/pages/DashboardV3Page';
 import HomePage from './presentation/pages/HomePage';
 import PlanPage from './presentation/pages/PlanPage';
 import MePage from './presentation/pages/MePage';
-import { TransactionsPage as DashboardV4TransactionsPage } from './presentation/pages/dashboard-v4/transactions/TransactionsPage';
+import { TransactionsPage as DashboardV4TransactionsPage } from './presentation/pages/TransactionsPage';
 import { AccountsPage } from './presentation/pages/dashboard-v4/accounts/AccountsPage';
 import { GoalsPage } from './presentation/pages/dashboard-v4/goals/GoalsPage';
 import { ReportsPage } from './presentation/pages/dashboard-v4/reports/ReportsPage';
@@ -25,8 +25,8 @@ import GoalPage from './presentation/pages/GoalPage';
 import LoginPage from './presentation/pages/LoginPage';
 import MonthlyReportPage from './presentation/pages/MonthlyReportPage';
 import RegisterPage from './presentation/pages/RegisterPage';
-import TransactionPage from './presentation/pages/TransactionPage';
 import RequireAuth from './presentation/RequireAuth';
+import { DashboardShell } from './presentation/layouts/DashboardShell';
 
 function Dashboard() {
   const username = useAuthStore((state) => state.username);
@@ -58,21 +58,24 @@ export default function AuthApp() {
         <Route path="/login" element={<LoginRoute />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
-          <Route
-            path="/dashboard"
-            element={<DashboardV3Page dataSource={apiDashboardDataSource} />}
-          />
+          <Route element={<DashboardShell />}>
+            <Route
+              path="/dashboard"
+              element={<DashboardV3Page dataSource={apiDashboardDataSource} />}
+            />
+            <Route
+              path="/dashboard-v4/transactions"
+              element={<DashboardV4TransactionsPage />}
+            />
+            <Route path="/dashboard-v4/goals" element={<GoalsPage />} />
+          </Route>
           <Route
             path="/dashboard-v3"
             element={<Navigate to="/dashboard" replace />}
           />
+          <Route path="/dashboard-v4" element={<Navigate to="/dashboard-v4/home" replace />} />
           <Route path="/dashboard-v4/home" element={<HomePage />} />
-          <Route
-            path="/dashboard-v4/transactions"
-            element={<DashboardV4TransactionsPage />}
-          />
           <Route path="/dashboard-v4/accounts" element={<AccountsPage />} />
-          <Route path="/dashboard-v4/goals" element={<GoalsPage />} />
           <Route path="/dashboard-v4/reports" element={<ReportsPage />} />
           <Route path="/dashboard-v4/budget" element={<BudgetPage />} />
           <Route path="/dashboard-v4/recurring" element={<RecurringExpensesPage />} />
@@ -80,12 +83,15 @@ export default function AuthApp() {
           <Route path="/dashboard-v4/settings" element={<SettingsPage />} />
           <Route path="/dashboard-v4/plan" element={<PlanPage />} />
           <Route path="/dashboard-v4/me" element={<MePage />} />
+          <Route
+            path="/transactions"
+            element={<Navigate to="/dashboard-v4/transactions" replace />}
+          />
           <Route element={<Dashboard />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/responsibilities" element={<FixedCommitmentPage />} />
             <Route path="/goals" element={<GoalPage />} />
             <Route path="/stats" element={<MonthlyReportPage />} />
-            <Route path="/transactions" element={<TransactionPage />} />
             <Route path="/accounts" element={<AccountPage />} />
           </Route>
         </Route>

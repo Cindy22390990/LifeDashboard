@@ -6,7 +6,9 @@ import type { MeAssetsDto } from '../dashboard-v4/dto/meAssetsDto';
 import type { AccountsReadDto } from '../dashboard-v4/dto/accountsReadDto';
 import type { CategoryReadItemDto } from '../dashboard-v4/dto/categoriesReadDto';
 import type {
+  CreateTransactionRequest,
   QuickCreateTransactionRequest,
+  TransactionItemDto,
   TransactionListFilter,
   TransactionListResponseDto,
 } from '../dashboard-v4/dto/transactionDto';
@@ -38,6 +40,9 @@ export const dashboardV4Client: DashboardV4Client = {
 
   getCategories: () =>
     request(() => http.get<CategoryReadItemDto[]>('/categories')),
+
+  createTransaction: (body: CreateTransactionRequest) =>
+    request(() => http.post<TransactionItemDto>('/transactions', body)),
 
   quickCreate: (body: QuickCreateTransactionRequest) =>
     request(() =>

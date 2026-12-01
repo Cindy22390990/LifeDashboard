@@ -1,0 +1,131 @@
+.v4-transaction-sheet-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(15 23 42 / 45%);
+}
+
+.v4-transaction-sheet {
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow-y: auto;
+  border-radius: 16px;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  box-shadow: 0 24px 60px rgb(15 23 42 / 20%);
+  text-align: left;
+}
+
+.v4-transaction-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.v4-transaction-sheet__header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.v4-transaction-sheet__close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.v4-transaction-sheet__form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.v4-transaction-sheet__types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.v4-transaction-sheet__types button,
+.v4-transaction-sheet__actions button {
+  min-height: 40px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.v4-transaction-sheet__types button.is-active {
+  border-color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.v4-transaction-sheet__field {
+  display: grid;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.v4-transaction-sheet__field input,
+.v4-transaction-sheet__field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  background: transparent;
+  font: inherit;
+}
+
+.v4-transaction-sheet__hint,
+.v4-transaction-sheet__error {
+  margin: 0;
+  font-size: 13px;
+}
+
+.v4-transaction-sheet__hint {
+  color: var(--color-text-secondary);
+}
+
+.v4-transaction-sheet__error {
+  color: var(--color-danger);
+}
+
+.v4-transaction-sheet__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.v4-transaction-sheet__actions button {
+  min-width: 88px;
+  padding-inline: 16px;
+}
+
+.v4-transaction-sheet__actions .v4-transaction-sheet__submit {
+  border-color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.v4-transaction-sheet button:disabled,
+.v4-transaction-sheet input:disabled,
+.v4-transaction-sheet select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

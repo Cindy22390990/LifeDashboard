@@ -1,185 +1,202 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { ApiError } from '../../../../api/dashboardV4/apiError';
-import { dashboardV4Client } from '../../../../api/dashboardV4/dashboardV4Client';
-import { dashboardV4Keys } from '../../../../api/queryKeys';
-import { mapV4Transaction } from '../../../../mappers/dashboardV4';
-import { DashboardCard } from '../../../components/dashboard-v4/common/DashboardCard';
-import { FilterChip } from '../../../components/dashboard-v4/common/FilterChip';
-import { MetricCard } from '../../../components/dashboard-v4/common/MetricCard';
-import { FeatureComingSoon } from '../../../components/dashboard-v4/common/FeatureComingSoon';
-import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
+import { useMemo, useState } from 'react';
+import { TransactionToolbar } from '../../../components/dashboard-v4/transactions/TransactionToolbar';
+import { TransactionSummaryCards } from '../../../components/dashboard-v4/transactions/TransactionSummaryCards';
+import { TransactionList } from '../../../components/dashboard-v4/transactions/TransactionList';
+import { LoadMoreBar } from '../../../components/dashboard-v4/transactions/LoadMoreBar';
+import { TransactionBottomSheet } from '../../../components/dashboard-v4/common/TransactionBottomSheet';
+import { useDebouncedValue } from '../../../../hooks/useDebouncedValue';
+import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
+import { useTransactionsInfiniteQuery } from '../../../../hooks/dashboardV4/useTransactionsInfiniteQuery';
+import {
+  mapTransactionDateGroups,
+  mapTransactionListResponse,
+} from './transactionMapper';
+import type { TransactionFilterStateViewModel } from './types';
+import './TransactionsPage.css';
 
-const TRANSACTION_PAGE_SIZE = 20;
-const transactionFilter = {
-  pageSize: TRANSACTION_PAGE_SIZE,
-};
+const SEARCH_DEBOUNCE_MS = 350;
+
+function getCurrentMonth(): string {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
 
 export function TransactionsPage() {
-  const transactionsQuery = useInfiniteQuery({
-    queryKey: dashboardV4Keys.transactions.list(transactionFilter),
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
-      dashboardV4Client.getTransactions({
-        ...transactionFilter,
-        page: pageParam,
-      }),
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.items.length === TRANSACTION_PAGE_SIZE
-        ? pages.length + 1
-        : undefined,
-    select: (result) => ({
-      ...result,
-      pages: result.pages.map((page) => page.items.map(mapV4Transaction)),
-    }),
+  const accountsQuery = useAccountsReadQuery();
+  const [filterState, setFilterState] = useState<TransactionFilterStateViewModel>({
+    query: '',
+    selectedMonth: getCurrentMonth(),
+    account: '',
+    type: 'all',
   });
-  const transactions = transactionsQuery.data?.pages.flat() ?? [];
-  const transactionsByDate = transactions.reduce(
-    (groups, transaction) => {
-      const date = transaction.transactionDate.isoDate;
-      const group = groups.get(date);
 
-      if (group) {
-        group.push(transaction);
-      } else {
-        groups.set(date, [transaction]);
-      }
-
-      return groups;
-    },
-    new Map<string, (typeof transactions)[number][]>(),
+  // 輸入框直接讀 filterState.query（即時更新）；只有送往 API 的 keyword 延遲更新。
+  const debouncedQuery = useDebouncedValue(
+    filterState.query,
+    SEARCH_DEBOUNCE_MS,
   );
-  const errorMessage =
-    transactionsQuery.error instanceof ApiError
-      ? transactionsQuery.error.detail
-      : '無法載入交易紀錄，請稍後再試。';
+
+  // selectedMonth（'yyyy-MM'）-> year / month；兩者一律同時傳入。
+  // type：'all' 不傳（undefined）；income / expense -> 'Income' / 'Expense'。
+  const apiFilter = useMemo(() => {
+    const [year, month] = filterState.selectedMonth.split('-').map(Number);
+    const type =
+      filterState.type === 'income'
+        ? ('Income' as const)
+        : filterState.type === 'expense'
+          ? ('Expense' as const)
+          : undefined;
+
+    // 空白搜尋不送 keyword（undefined），避免送出空字串。
+    const keyword = debouncedQuery.trim() || undefined;
+
+    return {
+      year,
+      month,
+      type,
+      keyword,
+      accountId: filterState.account || undefined,
+    };
+  }, [
+    filterState.account,
+    filterState.selectedMonth,
+    filterState.type,
+    debouncedQuery,
+  ]);
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useTransactionsInfiniteQuery(apiFilter);
+
+  const monthLabel = useMemo(() => {
+    const [year, month] = filterState.selectedMonth.split('-').map(Number);
+    const date = new Date(year, month - 1, 1);
+    return `${date.getFullYear()}年${date.getMonth() + 1}月`;
+  }, [filterState.selectedMonth]);
+
+  // API DTO -> ViewModel：每頁 mapping 後在 Page 層合併。
+  const mappedPages = useMemo(
+    () => (data?.pages ?? []).map(mapTransactionListResponse),
+    [data],
+  );
+  const transactions = useMemo(
+    () => mappedPages.flatMap((page) => page.transactions),
+    [mappedPages],
+  );
+  const summary = mappedPages[0]?.summary;
+  const transactionGroups = useMemo(
+    () => mapTransactionDateGroups(transactions),
+    [transactions],
+  );
+  const accountOptions = useMemo(
+    () => (accountsQuery.data?.items ?? []).map(({ id, name }) => ({ id, name })),
+    [accountsQuery.data],
+  );
+  const totalPages = data?.pages[0]
+    ? Math.ceil(data.pages[0].totalCount / data.pages[0].pageSize)
+    : 0;
+  const currentPage = data?.pages.length ?? 0;
+
+  const hasLoaded = data !== undefined;
 
   return (
-    <main className="v4-feature-page">
-      <FeaturePageHeader
-        description="搜尋、篩選並瀏覽交易紀錄。"
-        title="交易明細"
+    <main className="transactions-page">
+      <TransactionToolbar
+        monthLabel={monthLabel}
+        filter={filterState}
+        accounts={accountOptions}
+        onCreate={() => setIsCreateOpen(true)}
+        onQueryChange={(value) => {
+          setFilterState((current) => ({
+            ...current,
+            query: value,
+          }));
+        }}
+        onAccountChange={(value) => {
+          setFilterState((current) => ({
+            ...current,
+            account: value,
+          }));
+        }}
+        onFilterChange={(value) => {
+          setFilterState((current) => ({
+            ...current,
+            type: value,
+          }));
+        }}
+        onPreviousMonth={() => {
+          setFilterState((current) => {
+            const [year, month] = current.selectedMonth.split('-').map(Number);
+            const date = new Date(year, month - 2, 1);
+            return {
+              ...current,
+              selectedMonth: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+            };
+          });
+        }}
+        onNextMonth={() => {
+          setFilterState((current) => {
+            const [year, month] = current.selectedMonth.split('-').map(Number);
+            const date = new Date(year, month, 1);
+            return {
+              ...current,
+              selectedMonth: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+            };
+          });
+        }}
       />
-      <div className="v4-feature-grid">
-        <DashboardCard id="transaction-filters" title="搜尋與篩選">
-          <div aria-label="交易類型篩選" className="filter-chip-list">
-            <FilterChip label="全部" selected />
-            <FilterChip label="支出" />
-            <FilterChip label="收入" />
-          </div>
-          <FeatureComingSoon
-            description="交易搜尋、日期區間與帳戶篩選介面將於後續階段完成。"
-            title="篩選介面準備中"
+      {summary && <TransactionSummaryCards summary={summary} />}
+
+      {isLoading && (
+        <section className="transaction-list-empty" role="status">
+          <strong>載入中…</strong>
+        </section>
+      )}
+
+      {isError && (
+        <section className="transaction-list-empty" role="alert">
+          <strong>無法載入交易紀錄</strong>
+          <p>
+            <button type="button" onClick={() => void refetch()}>
+              重試
+            </button>
+          </p>
+        </section>
+      )}
+
+      {hasLoaded && (
+        <>
+          <TransactionList
+            groups={transactionGroups}
+            empty={transactions.length === 0}
           />
-        </DashboardCard>
-        <DashboardCard id="transaction-summary" title="收支摘要">
-          <div className="metric-card-grid">
-            <MetricCard label="收入" value="—" />
-            <MetricCard label="支出" value="—" />
-            <MetricCard label="淨收支" value="—" />
-          </div>
-          <FeatureComingSoon
-            description="收入、支出與淨收支摘要目前尚未提供。"
-            title="摘要區塊準備中"
+          <LoadMoreBar
+            loadedCount={transactions.length}
+            hasMore={hasNextPage}
+            isLoading={isFetchingNextPage}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onLoadMore={() => {
+              if (hasNextPage && !isFetchingNextPage) {
+                void fetchNextPage();
+              }
+            }}
           />
-        </DashboardCard>
-        <DashboardCard id="transaction-history" title="交易紀錄">
-          {transactionsQuery.isPending && (
-            <p aria-live="polite" role="status">
-              正在載入交易紀錄…
-            </p>
-          )}
-          {transactionsQuery.isError && !transactionsQuery.data && (
-            <div role="alert">
-              <p>{errorMessage}</p>
-              <button
-                disabled={transactionsQuery.isFetching}
-                onClick={() => void transactionsQuery.refetch()}
-                type="button"
-              >
-                重試
-              </button>
-            </div>
-          )}
-          {transactionsQuery.data && transactions.length === 0 && (
-            <p role="status">目前沒有符合條件的交易紀錄。</p>
-          )}
-          {transactions.length > 0 && (
-            <>
-              {Array.from(transactionsByDate, ([date, dateTransactions]) => (
-                <section aria-label={`交易日期 ${date}`} key={date}>
-                  <h3>{date}</h3>
-                  <ul
-                    style={{
-                      display: 'grid',
-                      gap: 12,
-                      listStyle: 'none',
-                      margin: 0,
-                      padding: 0,
-                    }}
-                  >
-                    {dateTransactions.map((transaction) => (
-                      <li
-                        key={transaction.id}
-                        style={{
-                          alignItems: 'center',
-                          borderBottom: '1px solid var(--border-subtle)',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          paddingBottom: 12,
-                        }}
-                      >
-                        <div>
-                          <p>{transaction.title}</p>
-                          <p>
-                            {[transaction.accountName, transaction.categoryName]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </div>
-                        <p>
-                          {transaction.transactionType === 'income'
-                            ? '收入'
-                            : transaction.transactionType === 'expense'
-                              ? '支出'
-                              : transaction.transactionType === 'transfer'
-                                ? '轉帳'
-                                : '交易'}
-                          {' · '}
-                          {transaction.amount.toLocaleString()}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-              {transactionsQuery.isError && (
-                <div role="alert">
-                  <p>{errorMessage}</p>
-                  <button
-                    disabled={transactionsQuery.isFetchingNextPage}
-                    onClick={() => void transactionsQuery.fetchNextPage()}
-                    type="button"
-                  >
-                    重試載入
-                  </button>
-                </div>
-              )}
-              {transactionsQuery.hasNextPage &&
-                !transactionsQuery.isError && (
-                  <button
-                    disabled={transactionsQuery.isFetchingNextPage}
-                    onClick={() => void transactionsQuery.fetchNextPage()}
-                    type="button"
-                  >
-                    {transactionsQuery.isFetchingNextPage
-                      ? '載入中…'
-                      : '載入更多'}
-                  </button>
-                )}
-            </>
-          )}
-        </DashboardCard>
-      </div>
+        </>
+      )}
+
+      {/* 條件式掛載：每次開啟都是全新的表單 state。成功後列表由 invalidate 自動重新取得。 */}
+      {isCreateOpen && (
+        <TransactionBottomSheet onClose={() => setIsCreateOpen(false)} />
+      )}
     </main>
   );
 }

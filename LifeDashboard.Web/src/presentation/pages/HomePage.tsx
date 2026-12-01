@@ -1,13 +1,17 @@
 import { useEffect } from 'react';
 import { BottomNavigation } from '../components/dashboard-v4/common/BottomNavigation';
 import { DashboardV4Navigation } from '../components/dashboard-v4/common/DashboardV4Navigation';
-import { DailyDecisionHero } from '../components/dashboard-v4/home/DailyDecisionHero';
-import { MonthlyProgressCard } from '../components/dashboard-v4/home/MonthlyProgressCard';
-import { TodayTransactionList } from '../components/dashboard-v4/home/TodayTransactionList';
 import { ApiError } from '../../api/dashboardV4/apiError';
 import { useDashboardHomeQuery } from '../../hooks/dashboardV4/useDashboardHomeQuery';
 import { useDashboardSummaryStore } from '../../application/stores/dashboardSummaryStore';
-import { DashboardSummaryCard } from '../components/dashboard-v4/home/DashboardSummaryCard';
+import { DashboardHero } from '../components/dashboard-v4/dashboard/DashboardHero';
+import { DashboardSummaryCards } from '../components/dashboard-v4/dashboard/DashboardSummaryCards';
+import { DashboardQuickActions } from '../components/dashboard-v4/dashboard/DashboardQuickActions';
+import { DashboardRecentTransactions } from '../components/dashboard-v4/dashboard/DashboardRecentTransactions';
+import { DashboardAccountsPreview } from '../components/dashboard-v4/dashboard/DashboardAccountsPreview';
+import { DashboardGoalsPreview } from '../components/dashboard-v4/dashboard/DashboardGoalsPreview';
+import { DashboardBudgetPreview } from '../components/dashboard-v4/dashboard/DashboardBudgetPreview';
+import { DashboardInsights } from '../components/dashboard-v4/dashboard/DashboardInsights';
 import { useTranslation } from 'react-i18next';
 import './HomePage.css';
 
@@ -17,8 +21,6 @@ export default function HomePage() {
     useDashboardHomeQuery();
   const {
     summary,
-    loading: summaryLoading,
-    error: summaryError,
     fetchDashboardSummary,
   } = useDashboardSummaryStore();
 
@@ -33,17 +35,12 @@ export default function HomePage() {
         <h1>{t('dashboard.title')}</h1>
         <p>{t('dashboard.summary')}</p>
       </header>
-      {isLoading ? (
-        <section
-          aria-label={t('dashboard.loading')}
-          className="v4-home__loading"
-          role="status"
-        >
-          <span className="v4-home__skeleton v4-home__skeleton--hero" />
-          <span className="v4-home__skeleton" />
-          <span className="v4-home__skeleton" />
-        </section>
-      ) : isError ? (
+      {isLoading && (
+        <p className="v4-dashboard-loading" role="status">
+          正在載入可用資料，以下畫面目前先以示意排版呈現。
+        </p>
+      )}
+      {isError && (
         <section className="v4-home__error" role="alert">
           <h2>{t('dashboard.loadError')}</h2>
           <p>
@@ -59,26 +56,31 @@ export default function HomePage() {
             {t('common.retry')}
           </button>
         </section>
-      ) : data ? (
-        <>
-          <DailyDecisionHero viewModel={data} />
-          <DashboardSummaryCard
-            viewModel={summary ?? {
-              totalAssets: 0,
-              monthlyIncome: 0,
-              monthlyExpense: 0,
-            }}
-            isLoading={summaryLoading}
-            error={summaryError}
-            isFetching={summaryLoading}
-            onRetry={() => void fetchDashboardSummary().catch(() => undefined)}
-          />
-          <MonthlyProgressCard viewModel={data.monthlyProgress} />
-          <TodayTransactionList
-            viewModel={{ todayTransactions: data.todayTransactions }}
-          />
-        </>
-      ) : null}
+      )}
+      <DashboardHero
+        dateLabel={data?.businessDate.isoDate}
+        remaining={data?.dailyRemaining}
+        spentToday={data?.dailySpent}
+        dailyLimit={data?.dailySpendingLimit}
+      />
+      <DashboardSummaryCards
+        totalAssets={summary?.totalAssets}
+        monthlyIncome={summary?.monthlyIncome}
+        monthlyExpense={summary?.monthlyExpense}
+        remainingBudget={data?.dailyRemaining}
+      />
+      <DashboardQuickActions />
+      <div className="v4-dashboard-layout">
+        <div className="v4-dashboard-layout__main">
+          <DashboardRecentTransactions />
+          <DashboardInsights />
+        </div>
+        <div className="v4-dashboard-layout__side">
+          <DashboardAccountsPreview />
+          <DashboardGoalsPreview />
+          <DashboardBudgetPreview />
+        </div>
+      </div>
       <BottomNavigation />
     </main>
   );
