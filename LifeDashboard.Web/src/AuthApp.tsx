@@ -21,7 +21,6 @@ import { RecurringExpensesPage } from './presentation/pages/dashboard-v4/recurri
 import { CategoriesPage } from './presentation/pages/dashboard-v4/categories/CategoriesPage';
 import { SettingsPage } from './presentation/pages/dashboard-v4/settings/SettingsPage';
 import FixedCommitmentPage from './presentation/pages/FixedCommitmentPage';
-import GoalPage from './presentation/pages/GoalPage';
 import LoginPage from './presentation/pages/LoginPage';
 import MonthlyReportPage from './presentation/pages/MonthlyReportPage';
 import RegisterPage from './presentation/pages/RegisterPage';
@@ -90,7 +89,10 @@ export default function AuthApp() {
           <Route element={<Dashboard />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/responsibilities" element={<FixedCommitmentPage />} />
-            <Route path="/goals" element={<GoalPage />} />
+            <Route
+              path="/goals"
+              element={<Navigate to="/dashboard-v4/goals" replace />}
+            />
             <Route path="/stats" element={<MonthlyReportPage />} />
             <Route path="/accounts" element={<AccountPage />} />
           </Route>
