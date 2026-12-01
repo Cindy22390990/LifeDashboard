@@ -9,7 +9,7 @@ type SettingsModal = 'accounts' | 'system' | null;
 const primaryTabs = [
   { to: '/dashboard', label: 'Dashboard', icon: '⌂' },
   { to: '/dashboard-v4/transactions', label: 'Transactions', icon: '↕' },
-  { to: '/goals', label: 'Goals', icon: '◎' },
+  { to: '/dashboard-v4/goals', label: 'Goals', icon: '◎' },
   { to: '/accounts', label: 'Accounts', icon: '▣' },
 ];
 
