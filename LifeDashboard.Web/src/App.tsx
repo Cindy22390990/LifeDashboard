@@ -10,7 +10,7 @@ const primaryTabs = [
   { to: '/dashboard', label: 'Dashboard', icon: '⌂' },
   { to: '/dashboard-v4/transactions', label: 'Transactions', icon: '↕' },
   { to: '/dashboard-v4/goals', label: 'Goals', icon: '◎' },
-  { to: '/accounts', label: 'Accounts', icon: '▣' },
+  { to: '/dashboard-v4/accounts', label: 'Accounts', icon: '▣' },
 ];
 
 export default function App() {

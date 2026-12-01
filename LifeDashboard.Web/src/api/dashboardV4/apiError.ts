@@ -33,6 +33,7 @@ interface ProblemDetails {
   type?: unknown;
   title?: unknown;
   detail?: unknown;
+  message?: unknown;
   errors?: unknown;
 }
 
@@ -71,7 +72,9 @@ export function parseProblemDetails(
     : 'Request Failed';
   const detail = typeof problem.detail === 'string'
     ? problem.detail
-    : 'The request could not be completed.';
+    : typeof problem.message === 'string'
+      ? problem.message
+      : 'The request could not be completed.';
 
   return new ApiError({
     status,

@@ -6,6 +6,11 @@ import type { MeAssetsDto } from '../dashboard-v4/dto/meAssetsDto';
 import type { AccountsReadDto } from '../dashboard-v4/dto/accountsReadDto';
 import type { CategoryReadItemDto } from '../dashboard-v4/dto/categoriesReadDto';
 import type {
+  AccountMutationResponseDto,
+  CreateAccountRequestDto,
+  UpdateAccountRequestDto,
+} from '../dashboard-v4/dto/accountMutationDto';
+import type {
   CreateTransactionRequest,
   QuickCreateTransactionRequest,
   TransactionItemDto,
@@ -37,6 +42,22 @@ export const dashboardV4Client: DashboardV4Client = {
 
   getAccounts: () =>
     request(() => http.get<AccountsReadDto>('/accounts')),
+
+  getAccountDetails: (id: string) =>
+    request(async () => {
+      const accounts = await http.get<AccountMutationResponseDto[]>('/Account');
+      const account = accounts.find((item) => item.id === id);
+      if (!account) throw new Error('找不到此帳戶，請重新載入帳戶清單。');
+      return account;
+    }),
+
+  createAccount: (body: CreateAccountRequestDto) =>
+    request(() =>
+      http.post<AccountMutationResponseDto>('/Account', body),
+    ),
+
+  updateAccount: (id: string, body: UpdateAccountRequestDto) =>
+    request(() => http.put<void>(`/Account/${id}`, body)),
 
   getCategories: () =>
     request(() => http.get<CategoryReadItemDto[]>('/categories')),

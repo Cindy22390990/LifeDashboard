@@ -66,6 +66,7 @@ export default function AuthApp() {
               path="/dashboard-v4/transactions"
               element={<DashboardV4TransactionsPage />}
             />
+            <Route path="/dashboard-v4/accounts" element={<AccountsPage />} />
             <Route path="/dashboard-v4/goals" element={<GoalsPage />} />
           </Route>
           <Route
@@ -74,7 +75,6 @@ export default function AuthApp() {
           />
           <Route path="/dashboard-v4" element={<Navigate to="/dashboard-v4/home" replace />} />
           <Route path="/dashboard-v4/home" element={<HomePage />} />
-          <Route path="/dashboard-v4/accounts" element={<AccountsPage />} />
           <Route path="/dashboard-v4/reports" element={<ReportsPage />} />
           <Route path="/dashboard-v4/budget" element={<BudgetPage />} />
           <Route path="/dashboard-v4/recurring" element={<RecurringExpensesPage />} />

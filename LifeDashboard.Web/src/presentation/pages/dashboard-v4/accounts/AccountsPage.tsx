@@ -1,8 +1,20 @@
+import { useState } from 'react';
+import {
+  AccountType,
+  type ICreateAccountPayload,
+  type IUpdateAccountPayload,
+} from '../../../../domain/Account';
+import { useCreateAccountMutation } from '../../../../hooks/dashboardV4/useCreateAccountMutation';
 import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
-import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
+import { useUpdateAccountMutation } from '../../../../hooks/dashboardV4/useUpdateAccountMutation';
+import { AccountFormModal } from '../../../components/dashboard-v4/accounts/AccountFormModal';
 import { AccountSummaryCards } from '../../../components/dashboard-v4/accounts/AccountSummaryCards';
 import { AccountTypeSection } from '../../../components/dashboard-v4/accounts/AccountTypeSection';
 import { AccountsLoadingState } from '../../../components/dashboard-v4/accounts/AccountsLoadingState';
+import type {
+  AccountViewModel,
+  AccountViewModelType,
+} from './types';
 import './AccountsPage.css';
 
 const accountGroupDefinitions = [
@@ -11,8 +23,29 @@ const accountGroupDefinitions = [
   { accountType: 'invest', title: '投資帳戶' },
 ] as const;
 
+type AccountFormState =
+  | { mode: 'create'; defaultAccountType: AccountType }
+  | { mode: 'edit'; account: AccountViewModel }
+  | null;
+
+function toApiAccountType(accountType: AccountViewModelType): AccountType | null {
+  switch (accountType) {
+    case 'cashflow':
+      return AccountType.Cashflow;
+    case 'saving':
+      return AccountType.Saving;
+    case 'invest':
+      return AccountType.Invest;
+    case 'unknown':
+      return null;
+  }
+}
+
 export function AccountsPage() {
   const accountsQuery = useAccountsReadQuery();
+  const createAccountMutation = useCreateAccountMutation();
+  const updateAccountMutation = useUpdateAccountMutation();
+  const [accountForm, setAccountForm] = useState<AccountFormState>(null);
   const accounts = accountsQuery.data?.items;
   const accountGroups = accounts
     ? accountGroupDefinitions.map(({ accountType, title }) => {
@@ -33,12 +66,70 @@ export function AccountsPage() {
       })
     : [];
 
+  const openCreateAccount = (accountType: AccountViewModelType = 'cashflow') => {
+    const defaultAccountType = toApiAccountType(accountType);
+    if (defaultAccountType === null) return;
+
+    createAccountMutation.reset();
+    updateAccountMutation.reset();
+    setAccountForm({ mode: 'create', defaultAccountType });
+  };
+
+  const openEditAccount = (account: AccountViewModel) => {
+    createAccountMutation.reset();
+    updateAccountMutation.reset();
+    setAccountForm({ mode: 'edit', account });
+  };
+
+  const closeAccountForm = () => {
+    if (createAccountMutation.isPending || updateAccountMutation.isPending) return;
+    setAccountForm(null);
+  };
+
+  const handleCreateAccount = async (payload: ICreateAccountPayload) => {
+    try {
+      await createAccountMutation.mutateAsync(payload);
+      setAccountForm(null);
+    } catch {
+      // The mutation error is rendered inside the modal.
+    }
+  };
+
+  const handleUpdateAccount = async (payload: IUpdateAccountPayload) => {
+    const editingForm = accountForm;
+    if (editingForm?.mode !== 'edit') return;
+
+    try {
+      await updateAccountMutation.mutateAsync({
+        id: editingForm.account.id,
+        request: payload,
+      });
+      setAccountForm(null);
+    } catch {
+      // The mutation error is rendered inside the modal.
+    }
+  };
+
+  const mutationError =
+    createAccountMutation.error?.detail ??
+    updateAccountMutation.error?.detail ??
+    null;
+
   return (
     <main className="v4-feature-page" aria-busy={accountsQuery.isPending}>
-      <FeaturePageHeader
-        description="檢視資產概況，並依帳戶類型管理資金。"
-        title="帳戶"
-      />
+      <header className="accounts-page__heading">
+        <div>
+          <h1>帳戶</h1>
+          <p>檢視資產概況，並依帳戶類型管理資金。</p>
+        </div>
+        <button
+          className="accounts-page__create-button"
+          type="button"
+          onClick={() => openCreateAccount()}
+        >
+          ＋ 新增帳戶
+        </button>
+      </header>
 
       {accountsQuery.isPending && <AccountsLoadingState />}
 
@@ -72,10 +163,35 @@ export function AccountsPage() {
                 accounts={group.accounts}
                 accountCount={group.accountCount}
                 totalBalance={group.totalBalance}
+                onAddAccount={openCreateAccount}
+                onEditAccount={openEditAccount}
               />
             ))}
           </div>
         </>
+      )}
+
+      {accountForm?.mode === 'create' && (
+        <AccountFormModal
+          key="create"
+          mode="create"
+          defaultAccountType={accountForm.defaultAccountType}
+          isSubmitting={createAccountMutation.isPending}
+          error={mutationError}
+          onClose={closeAccountForm}
+          onCreate={handleCreateAccount}
+        />
+      )}
+      {accountForm?.mode === 'edit' && (
+        <AccountFormModal
+          key={accountForm.account.id}
+          mode="edit"
+          account={accountForm.account}
+          isSubmitting={updateAccountMutation.isPending}
+          error={mutationError}
+          onClose={closeAccountForm}
+          onUpdate={handleUpdateAccount}
+        />
       )}
     </main>
   );
