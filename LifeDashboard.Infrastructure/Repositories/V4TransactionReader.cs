@@ -102,6 +102,10 @@ public sealed class V4TransactionReader : IV4TransactionReader
                 transaction.CategoryId,
                 transaction.CategoryEntity != null
                     ? transaction.CategoryEntity.Name
+                    : null,
+                transaction.ToAccountId,
+                transaction.ToAccount != null
+                    ? transaction.ToAccount.Name
                     : null))
             .ToArrayAsync(cancellationToken);
 

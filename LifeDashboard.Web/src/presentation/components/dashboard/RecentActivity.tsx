@@ -72,7 +72,7 @@ export default function RecentActivity({ categories, transactions }: RecentActiv
           <p className="dashboard-card__eyebrow">TRANSACTIONS</p>
           <h2 id="recent-activity-title">最近交易</h2>
         </div>
-        <Link className="recent-activity__view-all" to="/transactions">
+        <Link className="recent-activity__view-all" to="/dashboard-v4/transactions">
           查看全部
         </Link>
       </div>

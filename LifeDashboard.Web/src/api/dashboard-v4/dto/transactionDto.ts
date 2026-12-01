@@ -8,6 +8,8 @@ export interface TransactionItemDto {
   accountName?: string;
   categoryId?: string;
   categoryName?: string;
+  toAccountId?: string;
+  toAccountName?: string;
 }
 
 export interface TransactionListFilter {
@@ -27,6 +29,20 @@ export interface TransactionListResponseDto {
   totalIncome: number;
   totalExpense: number;
   items: TransactionItemDto[];
+}
+
+export type CreateTransactionType = 'Expense' | 'Income' | 'Transfer';
+
+/** POST /api/transactions */
+export interface CreateTransactionRequest {
+  accountId: string;
+  toAccountId?: string | null;
+  categoryId?: string | null;
+  amount: number;
+  transactionType: CreateTransactionType;
+  /** yyyy-MM-dd */
+  transactionDate: string;
+  note?: string | null;
 }
 
 export interface QuickCreateTransactionRequest {

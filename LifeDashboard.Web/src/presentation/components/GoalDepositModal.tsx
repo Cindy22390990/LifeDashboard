@@ -5,6 +5,7 @@ import type { IGoal, IGoalDepositRequest } from '../../domain/Goal';
 interface GoalDepositModalProps {
   goal: IGoal;
   accounts: IAccount[];
+  error?: string | null;
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (request: IGoalDepositRequest) => Promise<void>;
@@ -13,6 +14,7 @@ interface GoalDepositModalProps {
 export default function GoalDepositModal({
   goal,
   accounts,
+  error,
   isSubmitting,
   onClose,
   onSubmit,
@@ -126,6 +128,7 @@ export default function GoalDepositModal({
             <p role="alert">至少需要兩個帳戶才能進行存款轉帳。</p>
           )}
           {formError && <p role="alert">{formError}</p>}
+          {error && <p role="alert">{error}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
             <button type="button" onClick={onClose} disabled={isSubmitting}>
               取消

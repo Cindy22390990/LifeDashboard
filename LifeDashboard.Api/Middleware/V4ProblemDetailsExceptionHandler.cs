@@ -82,6 +82,13 @@ public sealed class V4ProblemDetailsExceptionHandler
                 type = "https://api.lifedashboard/errors/not-found";
                 detail = "The requested resource was not found.";
                 break;
+            case InvalidOperationException:
+                // 例如：關聯目標的交易不可刪除。不回傳例外訊息，避免洩漏內部細節。
+                statusCode = StatusCodes.Status409Conflict;
+                title = "Conflict";
+                type = "https://api.lifedashboard/errors/conflict";
+                detail = "The operation conflicts with the current state of the resource.";
+                break;
             case DbUpdateConcurrencyException:
                 statusCode = StatusCodes.Status409Conflict;
                 title = "Data Conflict";

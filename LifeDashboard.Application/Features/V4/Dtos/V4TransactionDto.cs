@@ -9,12 +9,26 @@ public sealed record V4TransactionItemDto(
     Guid? AccountId,
     string? AccountName,
     Guid? CategoryId,
-    string? CategoryName);
+    string? CategoryName,
+    Guid? ToAccountId = null,
+    string? ToAccountName = null);
 
 public sealed record TransactionListResponseDto(
     decimal TotalIncome,
     decimal TotalExpense,
     IReadOnlyList<V4TransactionItemDto> Items);
+
+/// <summary>
+/// POST /api/transactions 的請求。TransactionType 為 "Expense"、"Income" 或 "Transfer"。
+/// </summary>
+public sealed record CreateV4TransactionRequest(
+    Guid AccountId,
+    Guid? ToAccountId,
+    Guid? CategoryId,
+    decimal Amount,
+    string? TransactionType,
+    DateOnly TransactionDate,
+    string? Note);
 
 public sealed record QuickCreateTransactionRequest(
     decimal Amount,

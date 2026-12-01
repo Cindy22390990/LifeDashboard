@@ -1,6 +1,8 @@
 import type { DashboardV4HomeDto } from '../dto/homeDto';
 import type {
+  CreateTransactionRequest,
   QuickCreateTransactionRequest,
+  TransactionItemDto,
   TransactionListFilter,
   TransactionListResponseDto,
 } from '../dto/transactionDto';
@@ -16,6 +18,9 @@ export interface DashboardV4Client {
   getMeAssets: () => Promise<MeAssetsDto>;
   getAccounts: () => Promise<AccountsReadDto>;
   getCategories: () => Promise<CategoryReadItemDto[]>;
+  createTransaction: (
+    request: CreateTransactionRequest,
+  ) => Promise<TransactionItemDto>;
   quickCreate: (
     request: QuickCreateTransactionRequest,
   ) => Promise<TransactionListResponseDto['items'][number]>;

@@ -165,6 +165,23 @@ public sealed class V4TransactionsController : ControllerBase
         return transactionType;
     }
 
+    [HttpPost]
+    [ProducesResponseType(typeof(V4TransactionItemDto), StatusCodes.Status201Created)]
+    public async Task<ActionResult<V4TransactionItemDto>> Create(
+        [FromBody] CreateV4TransactionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _transactionService.CreateAsync(
+            User.GetUserId(),
+            request,
+            DateOnly.FromDateTime(DateTime.UtcNow),
+            cancellationToken);
+
+        return Created(
+            $"/api/transactions/{result.Id}",
+            result);
+    }
+
     [HttpPost("quick")]
     [ProducesResponseType(typeof(V4TransactionItemDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<V4TransactionItemDto>> QuickCreate(

@@ -7,6 +7,7 @@ using LifeDashboard.Domain.Entities;
 using LifeDashboard.Domain.Enums;
 using LifeDashboard.Infrastructure.Data;
 using LifeDashboard.Tests.Helpers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TransactionEntity = LifeDashboard.Domain.Entities.Transaction;
 
@@ -496,5 +497,245 @@ public sealed class V4TransactionApiTests
         Assert.Equal(
             "application/problem+json",
             response.Content.Headers.ContentType?.MediaType);
+    }
+
+    // ---- POST /api/transactions：帳戶驗證 ----
+
+    private static async Task SeedAsync(
+        CustomWebApplicationFactory factory,
+        User user,
+        IEnumerable<Account> accounts,
+        Category? category = null)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+        db.Users.Add(user);
+        db.Accounts.AddRange(accounts);
+        if (category is not null)
+        {
+            db.Categories.Add(category);
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private static CreateV4TransactionRequest ExpenseRequest(
+        Guid accountId,
+        Guid categoryId)
+        => new(
+            accountId,
+            null,
+            categoryId,
+            100m,
+            "Expense",
+            DateOnly.FromDateTime(DateTime.UtcNow),
+            "test");
+
+    private static CreateV4TransactionRequest TransferRequest(
+        Guid accountId,
+        Guid toAccountId)
+        => new(
+            accountId,
+            toAccountId,
+            null,
+            100m,
+            "Transfer",
+            DateOnly.FromDateTime(DateTime.UtcNow),
+            "test");
+
+    private static async Task<System.Text.Json.JsonDocument> ReadProblemAsync(
+        HttpResponseMessage response)
+    {
+        Assert.Equal(
+            "application/problem+json",
+            response.Content.Headers.ContentType?.MediaType);
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        return await System.Text.Json.JsonDocument.ParseAsync(stream);
+    }
+
+    private static async Task AssertNothingChangedAsync(
+        CustomWebApplicationFactory factory,
+        Guid userId,
+        params (Guid AccountId, decimal Balance)[] balances)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+
+        Assert.Equal(
+            0,
+            await db.Transactions.CountAsync(
+                transaction => transaction.UserId == userId));
+
+        foreach (var (accountId, balance) in balances)
+        {
+            var account = await db.Accounts
+                .AsNoTracking()
+                .SingleAsync(item => item.Id == accountId);
+            Assert.Equal(balance, account.CurrentBalance);
+        }
+    }
+
+    [Fact]
+    public async Task Create_ShouldReturn404_WhenSourceAccountDeleted_Expense()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CreateDeletedSource", "test-hash");
+        var account = new Account(user.Id, "Deleted", AccountType.Cashflow, 1_000m);
+        account.MarkAsDeleted();
+        var category = new Category(user.Id, "Dining", "🍽", BucketType.Living);
+        await SeedAsync(factory, user, [account], category);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/transactions",
+            ExpenseRequest(account.Id, category.Id));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertNothingChangedAsync(factory, user.Id, (account.Id, 1_000m));
+    }
+
+    [Fact]
+    public async Task Create_ShouldReturn400_WhenSourceAccountIsSystem_Expense()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CreateSystemSource", "test-hash");
+        var account = new Account(
+            user.Id,
+            "System",
+            AccountType.Cashflow,
+            1_000m,
+            isSystemAccount: true);
+        var category = new Category(user.Id, "Dining", "🍽", BucketType.Living);
+        await SeedAsync(factory, user, [account], category);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/transactions",
+            ExpenseRequest(account.Id, category.Id));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await ReadProblemAsync(response);
+        Assert.Equal(
+            "https://api.lifedashboard/errors/validation-failed",
+            problem.RootElement.GetProperty("type").GetString());
+        Assert.True(problem.RootElement.GetProperty("errors")
+            .TryGetProperty("AccountId", out _));
+        await AssertNothingChangedAsync(factory, user.Id, (account.Id, 1_000m));
+    }
+
+    [Fact]
+    public async Task Create_ShouldReturn404_WhenTransferSourceAccountDeleted()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CreateDeletedTransferSource", "test-hash");
+        var source = new Account(user.Id, "Deleted", AccountType.Cashflow, 1_000m);
+        source.MarkAsDeleted();
+        var destination = new Account(user.Id, "Saving", AccountType.Saving, 0m);
+        await SeedAsync(factory, user, [source, destination]);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/transactions",
+            TransferRequest(source.Id, destination.Id));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertNothingChangedAsync(
+            factory,
+            user.Id,
+            (source.Id, 1_000m),
+            (destination.Id, 0m));
+    }
+
+    [Fact]
+    public async Task Create_ShouldReturn404_WhenTransferDestinationAccountDeleted()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CreateDeletedTransferDestination", "test-hash");
+        var source = new Account(user.Id, "Cashflow", AccountType.Cashflow, 1_000m);
+        var destination = new Account(user.Id, "Deleted", AccountType.Saving, 0m);
+        destination.MarkAsDeleted();
+        await SeedAsync(factory, user, [source, destination]);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/transactions",
+            TransferRequest(source.Id, destination.Id));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertNothingChangedAsync(
+            factory,
+            user.Id,
+            (source.Id, 1_000m),
+            (destination.Id, 0m));
+    }
+
+    [Fact]
+    public async Task Create_ShouldReturn400_WhenTransferDestinationIsSystem()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CreateSystemTransferDestination", "test-hash");
+        var source = new Account(user.Id, "Cashflow", AccountType.Cashflow, 1_000m);
+        var destination = new Account(
+            user.Id,
+            "System",
+            AccountType.Saving,
+            0m,
+            isSystemAccount: true);
+        await SeedAsync(factory, user, [source, destination]);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/transactions",
+            TransferRequest(source.Id, destination.Id));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await ReadProblemAsync(response);
+        Assert.True(problem.RootElement.GetProperty("errors")
+            .TryGetProperty("ToAccountId", out _));
+        await AssertNothingChangedAsync(
+            factory,
+            user.Id,
+            (source.Id, 1_000m),
+            (destination.Id, 0m));
+    }
+
+    [Theory]
+    [InlineData(AccountType.Cashflow)]
+    [InlineData(AccountType.Saving)]
+    [InlineData(AccountType.Investment)]
+    public async Task Create_ShouldAllowExpense_ForEveryAccountType(
+        AccountType accountType)
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User($"V4CreateType{accountType}", "test-hash");
+        var account = new Account(user.Id, "Account", accountType, 1_000m);
+        var category = new Category(user.Id, "Dining", "🍽", BucketType.Living);
+        await SeedAsync(factory, user, [account], category);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/transactions",
+            ExpenseRequest(account.Id, category.Id));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<V4TransactionItemDto>();
+        Assert.NotNull(result);
+        Assert.Equal("Expense", result.TransactionType);
+        Assert.Equal(account.Id, result.AccountId);
+        Assert.Equal(category.Id, result.CategoryId);
+        Assert.Equal("Dining", result.CategoryName);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+        var saved = await db.Accounts
+            .AsNoTracking()
+            .SingleAsync(item => item.Id == account.Id);
+        Assert.Equal(900m, saved.CurrentBalance);
     }
 }
