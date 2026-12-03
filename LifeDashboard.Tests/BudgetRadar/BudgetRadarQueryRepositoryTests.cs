@@ -23,12 +23,20 @@ public class BudgetRadarQueryRepositoryTests
         var userB = new User("BudgetQueryUserB", "test-hash");
         var accountA = CreateAccount(userA.Id, "A account");
         var accountB = CreateAccount(userB.Id, "B account");
-        var livingCategory = new Category(userA.Id, "Living", "home", BucketType.Living);
+        var livingCategory = new Category(
+            userA.Id,
+            "Living",
+            "home",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: true);
         var responsibilityCategory = new Category(
             userA.Id,
             "Responsibility",
             "bill",
-            BucketType.Responsibility);
+            BucketType.Responsibility,
+            supportsExpense: true,
+            supportsIncome: false);
         var purchaseGoalA = CreateGoal(userA.Id, GoalType.Purchase, "A purchase goal");
         var savingGoalA = CreateGoal(userA.Id, GoalType.Saving, "A saving goal");
         var purchaseGoalB = CreateGoal(userB.Id, GoalType.Purchase, "B purchase goal");
@@ -56,7 +64,13 @@ public class BudgetRadarQueryRepositoryTests
             CreateTransaction(userA.Id, accountA.Id, 800m, TransactionType.Transfer,
                 new DateOnly(2026, 11, 2), livingCategory),
             CreateTransaction(userB.Id, accountB.Id, 700m, TransactionType.Expense,
-                new DateOnly(2026, 11, 2), new Category(userB.Id, "B Living", "home", BucketType.Living)),
+                new DateOnly(2026, 11, 2), new Category(
+                    userB.Id,
+                    "B Living",
+                    "home",
+                    BucketType.Living,
+                    supportsExpense: true,
+                    supportsIncome: false)),
             CreateTransaction(userB.Id, accountB.Id, 600m, TransactionType.Expense,
                 new DateOnly(2026, 11, 2), goal: purchaseGoalB)
         };

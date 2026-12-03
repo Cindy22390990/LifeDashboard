@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import {
+  useNavigate,
+} from 'react-router-dom';
+import {
   AccountType,
   type ICreateAccountPayload,
   type IUpdateAccountPayload,
@@ -43,6 +46,7 @@ function toApiAccountType(accountType: AccountViewModelType): AccountType | null
 
 export function AccountsPage() {
   const accountsQuery = useAccountsReadQuery();
+  const navigate = useNavigate();
   const createAccountMutation = useCreateAccountMutation();
   const updateAccountMutation = useUpdateAccountMutation();
   const [accountForm, setAccountForm] = useState<AccountFormState>(null);
@@ -79,6 +83,10 @@ export function AccountsPage() {
     createAccountMutation.reset();
     updateAccountMutation.reset();
     setAccountForm({ mode: 'edit', account });
+  };
+
+  const openAccountDetails = (account: AccountViewModel) => {
+    navigate(`/dashboard-v4/accounts/${account.id}`);
   };
 
   const closeAccountForm = () => {
@@ -165,6 +173,7 @@ export function AccountsPage() {
                 totalBalance={group.totalBalance}
                 onAddAccount={openCreateAccount}
                 onEditAccount={openEditAccount}
+                onViewAccount={openAccountDetails}
               />
             ))}
           </div>

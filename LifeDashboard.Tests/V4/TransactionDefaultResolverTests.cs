@@ -305,7 +305,9 @@ public sealed class TransactionDefaultResolverTests
             userId,
             "Configured",
             "◇",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
 
         var accountRepository = new Mock<IAccountRepository>();
         accountRepository
@@ -529,7 +531,13 @@ public sealed class TransactionDefaultResolverTests
                 It.IsAny<Guid>(),
                 It.IsAny<Guid>()))
             .ReturnsAsync((Guid id, Guid userId) =>
-                new Category(userId, "Default", "◇", BucketType.Living));
+                new Category(
+                    userId,
+                    "Default",
+                    "◇",
+                    BucketType.Living,
+                    supportsExpense: true,
+                    supportsIncome: false));
 
         var transactionRepository = new Mock<ITransactionRepository>();
         transactionRepository

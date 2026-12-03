@@ -116,7 +116,9 @@ public sealed class V4TransactionApiTests
             user.Id,
             "Dining",
             "🍽",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: true);
         var preference = new UserPreference(
             user.Id,
             account.Id,
@@ -288,7 +290,9 @@ public sealed class V4TransactionApiTests
             user.Id,
             "Dining",
             "🍽",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: true);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var expense = new TransactionEntity(
             user.Id,
@@ -386,12 +390,16 @@ public sealed class V4TransactionApiTests
             user.Id,
             "Dining",
             "🍽",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: true);
         var otherCategory = new Category(
             user.Id,
             "Transport",
             "🚗",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var yesterday = today.AddDays(-1);
         var higherExpense = new TransactionEntity(
@@ -583,7 +591,13 @@ public sealed class V4TransactionApiTests
         var user = new User("V4CreateDeletedSource", "test-hash");
         var account = new Account(user.Id, "Deleted", AccountType.Cashflow, 1_000m);
         account.MarkAsDeleted();
-        var category = new Category(user.Id, "Dining", "🍽", BucketType.Living);
+        var category = new Category(
+            user.Id,
+            "Dining",
+            "🍽",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
         await SeedAsync(factory, user, [account], category);
 
         using var client = CreateAuthenticatedClient(factory, user.Id);
@@ -607,7 +621,13 @@ public sealed class V4TransactionApiTests
             AccountType.Cashflow,
             1_000m,
             isSystemAccount: true);
-        var category = new Category(user.Id, "Dining", "🍽", BucketType.Living);
+        var category = new Category(
+            user.Id,
+            "Dining",
+            "🍽",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
         await SeedAsync(factory, user, [account], category);
 
         using var client = CreateAuthenticatedClient(factory, user.Id);
@@ -715,7 +735,13 @@ public sealed class V4TransactionApiTests
         await factory.InitializeDatabaseAsync();
         var user = new User($"V4CreateType{accountType}", "test-hash");
         var account = new Account(user.Id, "Account", accountType, 1_000m);
-        var category = new Category(user.Id, "Dining", "🍽", BucketType.Living);
+        var category = new Category(
+            user.Id,
+            "Dining",
+            "🍽",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
         await SeedAsync(factory, user, [account], category);
 
         using var client = CreateAuthenticatedClient(factory, user.Id);

@@ -1,0 +1,98 @@
+.account-detail-page {
+  display: grid;
+  gap: 18px;
+}
+
+.account-detail-page__back-link {
+  justify-self: start;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.account-detail-page__back-link:hover {
+  text-decoration: underline;
+}
+
+.account-detail-page__heading {
+  display: grid;
+  gap: 6px;
+}
+
+.account-detail-page__heading p,
+.account-detail-page__heading h1,
+.account-detail-page__heading span,
+.account-detail-page__balance p,
+.account-detail-page__state p {
+  margin: 0;
+}
+
+.account-detail-page__heading p,
+.account-detail-page__heading span,
+.account-detail-page__balance p {
+  color: var(--color-text-secondary);
+}
+
+.account-detail-page__heading h1 {
+  font-size: 24px;
+}
+
+.account-detail-page__balance,
+.account-detail-page__transactions,
+.account-detail-page__state {
+  padding: 18px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.account-detail-page__balance {
+  display: grid;
+  gap: 8px;
+}
+
+.account-detail-page__balance strong {
+  color: var(--color-text-primary);
+  font-size: clamp(24px, 4vw, 32px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.account-detail-page__transactions {
+  display: grid;
+  gap: 14px;
+}
+
+.account-detail-page__transactions h2,
+.account-detail-page__state h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.account-detail-page__state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.account-detail-page__state button,
+.account-detail-page__load-more {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-detail-page__load-more {
+  justify-self: center;
+}
+
+.account-detail-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}

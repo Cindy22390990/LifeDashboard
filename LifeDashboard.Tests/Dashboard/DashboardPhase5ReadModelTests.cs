@@ -44,7 +44,13 @@ public class DashboardPhase5ReadModelTests
             "Other user account",
             AccountType.Cashflow,
             9_000m);
-        var category = new Category(user.Id, "Food", "food", BucketType.Living);
+        var category = new Category(
+            user.Id,
+            "Food",
+            "food",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
 
         var activeTransactions = new[]
         {
@@ -75,7 +81,13 @@ public class DashboardPhase5ReadModelTests
             TransactionType.Expense,
             600m,
             new DateOnly(2026, 11, 8),
-            new Category(otherUser.Id, "Other food", "other-food", BucketType.Living));
+            new Category(
+                otherUser.Id,
+                "Other food",
+                "other-food",
+                BucketType.Living,
+                supportsExpense: true,
+                supportsIncome: false));
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {

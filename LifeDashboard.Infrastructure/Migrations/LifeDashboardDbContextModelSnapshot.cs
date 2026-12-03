@@ -99,6 +99,15 @@ namespace LifeDashboard.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("SourceTemplateKey")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("SupportsExpense")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SupportsIncome")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -317,6 +326,41 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("LifeDashboard.Domain.Entities.UserOnboarding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("CategoryCatalogVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CategoryInitializationStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserOnboardings");
+                });
+
             modelBuilder.Entity("LifeDashboard.Domain.Entities.UserPreference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -460,6 +504,15 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.Navigation("ToAccount");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("LifeDashboard.Domain.Entities.UserOnboarding", b =>
+                {
+                    b.HasOne("LifeDashboard.Domain.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("LifeDashboard.Domain.Entities.UserOnboarding", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LifeDashboard.Domain.Entities.UserPreference", b =>

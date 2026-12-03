@@ -26,7 +26,13 @@ public class DashboardSoftDeleteRegressionTests
             "Dashboard account",
             AccountType.Cashflow,
             10_000m);
-        var category = new Category(user.Id, "Food", "food", BucketType.Living);
+        var category = new Category(
+            user.Id,
+            "Food",
+            "food",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
         var activeTransaction = CreateExpense(user.Id, account.Id, category, 1_000m);
         var deletedTransaction = CreateExpense(user.Id, account.Id, category, 2_000m);
 

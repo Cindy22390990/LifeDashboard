@@ -26,6 +26,8 @@ public sealed class V4CategoriesService : IV4CategoriesService
                 category.Name,
                 category.Icon,
                 category.BucketType,
+                category.SupportsExpense,
+                category.SupportsIncome,
                 category.CreatedAt))
             .ToArray();
     }

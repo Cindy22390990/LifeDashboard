@@ -6,6 +6,14 @@ import type {
   TransactionItemDto,
 } from '../../api/dashboard-v4/dto/transactionDto';
 import { invalidateAfterTransactionWrite } from './invalidateAfterTransactionWrite';
+import { ensureCategoryInitializationAllowsMutation } from './useCreateTransactionMutation';
+
+export async function quickCreateTransactionMutationFn(
+  request: QuickCreateTransactionRequest,
+): Promise<TransactionItemDto> {
+  ensureCategoryInitializationAllowsMutation();
+  return dashboardV4Client.quickCreate(request);
+}
 
 /**
  * 快速新增交易（POST /api/transactions/quick）。
@@ -22,7 +30,7 @@ export function useQuickCreateTransactionMutation() {
     ApiError,
     QuickCreateTransactionRequest
   >({
-    mutationFn: (request) => dashboardV4Client.quickCreate(request),
+    mutationFn: quickCreateTransactionMutationFn,
     onSuccess: () => invalidateAfterTransactionWrite(queryClient),
   });
 }

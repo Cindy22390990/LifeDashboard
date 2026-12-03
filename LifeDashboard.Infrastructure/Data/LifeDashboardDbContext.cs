@@ -21,6 +21,7 @@ namespace LifeDashboard.Infrastructure.Data
         public DbSet<Category> Categories { get; set; }
         public DbSet<FixedCommitment> FixedCommitments { get; set; }
         public DbSet<UserPreference> UserPreferences { get; set; }
+        public DbSet<UserOnboarding> UserOnboardings { get; set; }
         // ====== 這是我們新增的 ======
         // 系統設定資料表
         public DbSet<SystemSetting> SystemSettings { get; set; }
@@ -121,6 +122,29 @@ namespace LifeDashboard.Infrastructure.Data
                 entity.HasOne<User>()
                     .WithOne(user => user.UserPreference)
                     .HasForeignKey<UserPreference>(preference => preference.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<UserOnboarding>(entity =>
+            {
+                entity.HasKey(onboarding => onboarding.Id);
+
+                entity.HasIndex(onboarding => onboarding.UserId)
+                    .IsUnique();
+
+                entity.Property(onboarding => onboarding.CategoryInitializationStatus)
+                    .IsRequired();
+
+                entity.Property(onboarding => onboarding.CategoryCatalogVersion);
+                entity.Property(onboarding => onboarding.StartedAtUtc);
+                entity.Property(onboarding => onboarding.CompletedAtUtc);
+                entity.Property(onboarding => onboarding.LastAttemptAtUtc);
+                entity.Property(onboarding => onboarding.UpdatedAtUtc)
+                    .IsRequired();
+
+                entity.HasOne<User>()
+                    .WithOne()
+                    .HasForeignKey<UserOnboarding>(onboarding => onboarding.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 

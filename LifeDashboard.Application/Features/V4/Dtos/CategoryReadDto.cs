@@ -7,4 +7,6 @@ public sealed record CategoryReadDto(
     string Name,
     string Icon,
     BucketType BucketType,
+    bool SupportsExpense,
+    bool SupportsIncome,
     DateTime CreatedAt);

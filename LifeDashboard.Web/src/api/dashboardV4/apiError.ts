@@ -1,5 +1,10 @@
 import axios from 'axios';
 
+export const CATEGORY_INITIALIZATION_PENDING =
+  'CATEGORY_INITIALIZATION_PENDING';
+export const CATEGORY_INITIALIZATION_FAILED =
+  'CATEGORY_INITIALIZATION_FAILED';
+
 export type ApiErrorFields = Record<string, string[]>;
 
 export class ApiError extends Error {
@@ -7,6 +12,7 @@ export class ApiError extends Error {
   readonly type: string;
   readonly title: string;
   readonly detail: string;
+  readonly code?: string;
   readonly errors?: ApiErrorFields;
 
   constructor(
@@ -15,6 +21,7 @@ export class ApiError extends Error {
       type: string;
       title: string;
       detail: string;
+      code?: string;
       errors?: ApiErrorFields;
     },
   ) {
@@ -24,6 +31,7 @@ export class ApiError extends Error {
     this.type = fields.type;
     this.title = fields.title;
     this.detail = fields.detail;
+    this.code = fields.code;
     this.errors = fields.errors;
   }
 }
@@ -34,6 +42,8 @@ interface ProblemDetails {
   title?: unknown;
   detail?: unknown;
   message?: unknown;
+  code?: unknown;
+  errorCode?: unknown;
   errors?: unknown;
 }
 
@@ -75,12 +85,18 @@ export function parseProblemDetails(
     : typeof problem.message === 'string'
       ? problem.message
       : 'The request could not be completed.';
+  const code = typeof problem.code === 'string'
+    ? problem.code
+    : typeof problem.errorCode === 'string'
+      ? problem.errorCode
+      : undefined;
 
   return new ApiError({
     status,
     type,
     title,
     detail,
+    code,
     errors: parseErrors(problem.errors),
   });
 }

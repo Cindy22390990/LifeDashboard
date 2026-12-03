@@ -575,12 +575,16 @@ public class GoalPurchaseApiTests
                 userA.Id,
                 "Entertainment",
                 "fun",
-                userACategoryBucket);
+                userACategoryBucket,
+                supportsExpense: true,
+                supportsIncome: false);
             var userBCategory = new Category(
                 userB.Id,
                 "Entertainment",
                 "fun",
-                BucketType.Entertainment);
+                BucketType.Entertainment,
+                supportsExpense: true,
+                supportsIncome: false);
 
             await using (var scope = Services.CreateAsyncScope())
             {

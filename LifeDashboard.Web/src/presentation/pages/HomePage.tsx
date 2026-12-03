@@ -21,6 +21,8 @@ export default function HomePage() {
     useDashboardHomeQuery();
   const {
     summary,
+    loading: summaryLoading,
+    error: summaryError,
     fetchDashboardSummary,
   } = useDashboardSummaryStore();
 
@@ -29,7 +31,7 @@ export default function HomePage() {
   }, [fetchDashboardSummary]);
 
   return (
-    <main className="v4-home" aria-busy={isLoading}>
+    <main className="v4-home" aria-busy={isLoading || summaryLoading}>
       <DashboardV4Navigation />
       <header className="v4-home__header">
         <h1>{t('dashboard.title')}</h1>
@@ -37,7 +39,7 @@ export default function HomePage() {
       </header>
       {isLoading && (
         <p className="v4-dashboard-loading" role="status">
-          正在載入可用資料，以下畫面目前先以示意排版呈現。
+          正在載入首頁資料…
         </p>
       )}
       {isError && (
@@ -57,6 +59,24 @@ export default function HomePage() {
           </button>
         </section>
       )}
+      {summaryLoading && (
+        <p className="v4-dashboard-loading" role="status">
+          正在載入財務摘要…
+        </p>
+      )}
+      {summaryError && (
+        <section className="v4-home__error" role="alert">
+          <h2>無法載入財務摘要</h2>
+          <p>{summaryError}</p>
+          <button
+            disabled={summaryLoading}
+            onClick={() => void fetchDashboardSummary().catch(() => undefined)}
+            type="button"
+          >
+            重試摘要
+          </button>
+        </section>
+      )}
       <DashboardHero
         dateLabel={data?.businessDate.isoDate}
         remaining={data?.dailyRemaining}
@@ -67,7 +87,7 @@ export default function HomePage() {
         totalAssets={summary?.totalAssets}
         monthlyIncome={summary?.monthlyIncome}
         monthlyExpense={summary?.monthlyExpense}
-        remainingBudget={data?.dailyRemaining}
+        dailyRemaining={data?.dailyRemaining}
       />
       <DashboardQuickActions />
       <div className="v4-dashboard-layout">

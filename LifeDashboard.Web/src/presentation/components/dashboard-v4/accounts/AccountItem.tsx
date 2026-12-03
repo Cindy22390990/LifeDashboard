@@ -5,9 +5,14 @@ import type { AccountViewModel } from '../../../pages/dashboard-v4/accounts/type
 interface AccountItemProps {
   account: AccountViewModel;
   onEdit: (account: AccountViewModel) => void;
+  onViewDetails: (account: AccountViewModel) => void;
 }
 
-export function AccountItem({ account, onEdit }: AccountItemProps) {
+export function AccountItem({
+  account,
+  onEdit,
+  onViewDetails,
+}: AccountItemProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
 
   return (
@@ -20,14 +25,24 @@ export function AccountItem({ account, onEdit }: AccountItemProps) {
       <strong className="account-item__balance">
         {formatSensitiveMoney(account.balance, 'zh-TW', isAmountHidden)}
       </strong>
-      <button
-        className="account-item__edit-button"
-        type="button"
-        onClick={() => onEdit(account)}
-        aria-label={`編輯${account.name}`}
-      >
-        編輯
-      </button>
+      <div className="account-item__actions">
+        <button
+          className="account-item__details-button"
+          type="button"
+          onClick={() => onViewDetails(account)}
+          aria-label={`查看${account.name}明細`}
+        >
+          明細
+        </button>
+        <button
+          className="account-item__edit-button"
+          type="button"
+          onClick={() => onEdit(account)}
+          aria-label={`編輯${account.name}`}
+        >
+          編輯
+        </button>
+      </div>
     </article>
   );
 }

@@ -10,5 +10,7 @@ export interface CategoryReadItemDto {
   name: string;
   icon: string;
   bucketType: CategoryReadBucketType;
+  supportsExpense: boolean;
+  supportsIncome: boolean;
   createdAt: string;
 }

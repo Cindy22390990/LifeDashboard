@@ -7,4 +7,6 @@ public sealed record CategoryReadProjection(
     string Name,
     string Icon,
     BucketType BucketType,
+    bool SupportsExpense,
+    bool SupportsIncome,
     DateTime CreatedAt);

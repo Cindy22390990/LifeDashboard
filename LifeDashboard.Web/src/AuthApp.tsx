@@ -14,6 +14,7 @@ import PlanPage from './presentation/pages/PlanPage';
 import MePage from './presentation/pages/MePage';
 import { TransactionsPage as DashboardV4TransactionsPage } from './presentation/pages/TransactionsPage';
 import { AccountsPage } from './presentation/pages/dashboard-v4/accounts/AccountsPage';
+import { AccountDetailPage } from './presentation/pages/dashboard-v4/accounts/AccountDetailPage';
 import { GoalsPage } from './presentation/pages/dashboard-v4/goals/GoalsPage';
 import { ReportsPage } from './presentation/pages/dashboard-v4/reports/ReportsPage';
 import { BudgetPage } from './presentation/pages/dashboard-v4/budget/BudgetPage';
@@ -26,6 +27,7 @@ import MonthlyReportPage from './presentation/pages/MonthlyReportPage';
 import RegisterPage from './presentation/pages/RegisterPage';
 import RequireAuth from './presentation/RequireAuth';
 import { DashboardShell } from './presentation/layouts/DashboardShell';
+import { useAuthenticatedOnboardingBootstrap } from './application/bootstrap/useAuthenticatedOnboardingBootstrap';
 
 function Dashboard() {
   const username = useAuthStore((state) => state.username);
@@ -51,6 +53,8 @@ function LoginRoute() {
 }
 
 export default function AuthApp() {
+  useAuthenticatedOnboardingBootstrap();
+
   return (
     <BrowserRouter>
       <Routes>
@@ -67,6 +71,10 @@ export default function AuthApp() {
               element={<DashboardV4TransactionsPage />}
             />
             <Route path="/dashboard-v4/accounts" element={<AccountsPage />} />
+            <Route
+              path="/dashboard-v4/accounts/:accountId"
+              element={<AccountDetailPage />}
+            />
             <Route path="/dashboard-v4/goals" element={<GoalsPage />} />
           </Route>
           <Route

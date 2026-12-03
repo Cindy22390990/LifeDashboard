@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 
 const actions = [
-  { label: '新增交易', detail: '記一筆收入或支出', to: '/dashboard-v4/transactions' },
+  { label: '新增交易', detail: '前往交易頁新增一筆', to: '/dashboard-v4/transactions' },
   { label: '查看帳戶', detail: '資產與帳戶餘額', to: '/dashboard-v4/accounts' },
-  { label: '檢視報表', detail: '收入支出與趨勢', to: '/dashboard-v4/reports' },
-  { label: '管理預算', detail: '本月可用預算', to: '/dashboard-v4/budget' },
+  { label: '檢視報表', detail: '本月收支與主要支出分類', to: '/dashboard-v4/reports' },
+  { label: '管理預算', detail: '查看本期生活預算', to: '/dashboard-v4/budget' },
 ] as const;
 
 export function DashboardQuickActions() {

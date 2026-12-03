@@ -5,21 +5,21 @@ interface DashboardSummaryCardsProps {
   totalAssets?: number;
   monthlyIncome?: number;
   monthlyExpense?: number;
-  remainingBudget?: number;
+  dailyRemaining?: number;
 }
 
 export function DashboardSummaryCards({
-  totalAssets = 63721,
-  monthlyIncome = 45000,
-  monthlyExpense = 12450,
-  remainingBudget = 8450,
+  totalAssets,
+  monthlyIncome,
+  monthlyExpense,
+  dailyRemaining,
 }: DashboardSummaryCardsProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const cards = [
     { label: '總資產', value: totalAssets, tone: 'primary' },
     { label: '本月收入', value: monthlyIncome, tone: 'income' },
     { label: '本月支出', value: monthlyExpense, tone: 'expense' },
-    { label: '剩餘預算', value: remainingBudget, tone: 'budget' },
+    { label: '今日剩餘可花', value: dailyRemaining, tone: 'budget' },
   ];
 
   return (
@@ -27,7 +27,11 @@ export function DashboardSummaryCards({
       {cards.map((card) => (
         <article className={`v4-dashboard-summary-card is-${card.tone}`} key={card.label}>
           <p>{card.label}</p>
-          <strong>{formatSensitiveMoney(card.value, 'zh-TW', isAmountHidden)}</strong>
+          <strong>
+            {card.value === undefined
+              ? '—'
+              : formatSensitiveMoney(card.value, 'zh-TW', isAmountHidden)}
+          </strong>
         </article>
       ))}
     </section>

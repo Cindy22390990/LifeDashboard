@@ -13,6 +13,7 @@ export interface TransactionItemDto {
 }
 
 export interface TransactionListFilter {
+  accountId?: string;
   year?: number;
   month?: number;
   date?: string;
