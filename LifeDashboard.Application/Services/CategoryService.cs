@@ -22,7 +22,13 @@ public class CategoryService : ICategoryService
 
     public async Task<CategoryDto> CreateAsync(Guid userId, CreateCategoryDto dto)
     {
-        var category = new Category(userId, dto.Name, dto.Icon, dto.BucketType);
+        var category = new Category(
+            userId,
+            dto.Name,
+            dto.Icon,
+            dto.BucketType,
+            dto.SupportsExpense,
+            dto.SupportsIncome);
         await _categoryRepository.AddAsync(category);
         await _categoryRepository.SaveChangesAsync();
         return ToDto(category);
@@ -31,7 +37,12 @@ public class CategoryService : ICategoryService
     public async Task UpdateAsync(Guid id, Guid userId, UpdateCategoryDto dto)
     {
         var category = await GetOwnedCategoryAsync(id, userId);
-        category.UpdateDetails(dto.Name, dto.Icon, dto.BucketType);
+        category.UpdateDetails(
+            dto.Name,
+            dto.Icon,
+            dto.BucketType,
+            dto.SupportsExpense,
+            dto.SupportsIncome);
         await _categoryRepository.SaveChangesAsync();
     }
 
@@ -56,6 +67,8 @@ public class CategoryService : ICategoryService
             Name = category.Name,
             Icon = category.Icon,
             BucketType = category.BucketType,
+            SupportsExpense = category.SupportsExpense,
+            SupportsIncome = category.SupportsIncome,
             CreatedAt = category.CreatedAt
         };
     }

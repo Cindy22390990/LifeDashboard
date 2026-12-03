@@ -8,12 +8,40 @@ public class Category
     {
     }
 
-    public Category(Guid userId, string name, string icon, BucketType bucketType)
+    public Category(
+        Guid userId,
+        string name,
+        string icon,
+        BucketType bucketType,
+        bool supportsExpense,
+        bool supportsIncome)
     {
         Id = Guid.NewGuid();
         UserId = userId;
-        UpdateDetails(name, icon, bucketType);
+        UpdateDetails(name, icon, bucketType, supportsExpense, supportsIncome);
         CreatedAt = DateTime.UtcNow;
+    }
+
+    public static Category CreateFromTemplate(
+        Guid userId,
+        string name,
+        string icon,
+        BucketType bucketType,
+        bool supportsExpense,
+        bool supportsIncome,
+        string sourceTemplateKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceTemplateKey);
+
+        var category = new Category(
+            userId,
+            name,
+            icon,
+            bucketType,
+            supportsExpense,
+            supportsIncome);
+        category.SourceTemplateKey = sourceTemplateKey;
+        return category;
     }
 
     public Guid Id { get; private set; }
@@ -21,12 +49,27 @@ public class Category
     public string Name { get; private set; } = string.Empty;
     public string Icon { get; private set; } = string.Empty;
     public BucketType BucketType { get; private set; }
+    public bool SupportsExpense { get; private set; }
+    public bool SupportsIncome { get; private set; }
+    public string? SourceTemplateKey { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    public void UpdateDetails(string name, string icon, BucketType bucketType)
+    public void UpdateDetails(
+        string name,
+        string icon,
+        BucketType bucketType,
+        bool supportsExpense,
+        bool supportsIncome)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(icon);
+
+        if (!supportsExpense && !supportsIncome)
+        {
+            throw new ArgumentException(
+                "分類至少須支援支出或收入其中一種類型。",
+                nameof(supportsExpense));
+        }
 
         if (name.Length > 50)
         {
@@ -46,5 +89,7 @@ public class Category
         Name = name;
         Icon = icon;
         BucketType = bucketType;
+        SupportsExpense = supportsExpense;
+        SupportsIncome = supportsIncome;
     }
 }

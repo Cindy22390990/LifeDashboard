@@ -78,6 +78,8 @@ export interface V4CategoryReadViewModel {
   icon: string;
   bucketType: 1 | 2 | 3 | 4 | 5;
   bucketTypeName: string;
+  supportsExpense: boolean;
+  supportsIncome: boolean;
 }
 
 export interface V4DashboardSummaryViewModel {

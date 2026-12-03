@@ -1,82 +1,414 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import type { ApiError } from '../../../../api/dashboardV4/apiError';
+import { dashboardV4Keys } from '../../../../api/queryKeys';
+import type { BucketType, ICategoryPayload } from '../../../../domain/Category';
+import { CategoryService } from '../../../../infrastructure/api/CategoryService';
 import { DashboardCard } from '../../../components/dashboard-v4/common/DashboardCard';
 import { FilterChip } from '../../../components/dashboard-v4/common/FilterChip';
-import { FeatureComingSoon } from '../../../components/dashboard-v4/common/FeatureComingSoon';
 import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
 import { useCategoriesReadQuery } from '../../../../hooks/dashboardV4/useCategoriesReadQuery';
+import type { V4CategoryReadViewModel } from '../../../../mappers/dashboardV4';
+import './CategoriesPage.css';
+
+type CategoryFilter = 'all' | 'expense' | 'income';
+
+interface CategoryDraft {
+  id: string;
+  name: string;
+  icon: string;
+  bucketType: BucketType;
+  supportsExpense: boolean;
+  supportsIncome: boolean;
+}
+
+interface UpdateCategoryVariables {
+  id: string;
+  payload: ICategoryPayload;
+}
+
+const categoryIcons = ['🍱', '🚇', '🎁', '🎮', '💰', '🏥', '🛍️', '☕', '🏠', '•'];
+
+const bucketTypeLabels: Record<string, string> = {
+  Living: '生活',
+  Entertainment: '娛樂',
+  Savings: '儲蓄',
+  Investment: '投資',
+  Responsibility: '責任支出',
+};
+
+function createCategoryDraft(category: V4CategoryReadViewModel): CategoryDraft {
+  return {
+    id: category.id,
+    name: category.name,
+    icon: category.icon,
+    bucketType: category.bucketType,
+    supportsExpense: category.supportsExpense,
+    supportsIncome: category.supportsIncome,
+  };
+}
 
 export function CategoriesPage() {
+  const queryClient = useQueryClient();
   const categoriesQuery = useCategoriesReadQuery();
   const categories = categoriesQuery.data ?? [];
+  const [filter, setFilter] = useState<CategoryFilter>('all');
+  const [search, setSearch] = useState('');
+  const [draft, setDraft] = useState<CategoryDraft | null>(null);
+  const updateCategoryMutation = useMutation<void, ApiError, UpdateCategoryVariables>({
+    mutationFn: ({ id, payload }) => CategoryService.update(id, payload),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: dashboardV4Keys.categories.all(),
+      });
+      setDraft(null);
+    },
+  });
   const errorMessage =
     categoriesQuery.error?.detail ||
     '無法載入分類資料，請稍後再試。';
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleCategories = categories.filter((category) => {
+    const matchesSearch = category.name.toLocaleLowerCase().includes(normalizedSearch);
+    const matchesType =
+      filter === 'all' ||
+      (filter === 'expense' && category.supportsExpense) ||
+      (filter === 'income' && category.supportsIncome);
+
+    return matchesSearch && matchesType;
+  });
+  const closeDialog = () => {
+    setDraft(null);
+    updateCategoryMutation.reset();
+  };
+  const updateDraft = (updatedDraft: CategoryDraft) => {
+    updateCategoryMutation.reset();
+    setDraft(updatedDraft);
+  };
+  const saveDraft = (categoryDraft: CategoryDraft) => {
+    const payload: ICategoryPayload = {
+      name: categoryDraft.name,
+      icon: categoryDraft.icon,
+      bucketType: categoryDraft.bucketType,
+      supportsExpense: categoryDraft.supportsExpense,
+      supportsIncome: categoryDraft.supportsIncome,
+    };
+
+    updateCategoryMutation.mutate({
+      id: categoryDraft.id,
+      payload,
+    });
+  };
 
   return (
-    <main className="v4-feature-page">
+    <main className="v4-feature-page categories-page">
       <FeaturePageHeader
-        description="管理支出與收入分類，整理常用記帳項目。"
-        title="分類"
+        description="檢視分類及其支援的交易類型。"
+        title="分類管理"
       />
-      <div className="v4-feature-grid">
-        <DashboardCard id="category-types" title="分類類型">
-          <div aria-label="分類類型" className="filter-chip-list">
-            <FilterChip label="支出分類" selected />
-            <FilterChip label="收入分類" />
-          </div>
-          <FeatureComingSoon
-            description="支出分類與收入分類切換介面準備中。"
-            title="分類切換準備中"
-          />
-        </DashboardCard>
-        <DashboardCard id="category-list" title="分類清單">
-          {categoriesQuery.isPending && (
-            <p role="status">正在載入分類資料…</p>
-          )}
-          {categoriesQuery.isError && (
-            <div role="alert">
-              <p>{errorMessage}</p>
-              <button
-                type="button"
-                onClick={() => void categoriesQuery.refetch()}
-                disabled={categoriesQuery.isFetching}
-              >
-                重試
-              </button>
-            </div>
-          )}
-          {categoriesQuery.isSuccess && categories.length === 0 && (
-            <p role="status">目前沒有分類。</p>
-          )}
-          {categories.length > 0 && (
-            <ul
-              style={{
-                display: 'grid',
-                gap: 12,
-                listStyle: 'none',
-                margin: 0,
-                padding: 0,
-              }}
-            >
-              {categories.map((category) => (
-                <li
-                  key={category.id}
-                  style={{
-                    borderBottom: '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    paddingBottom: 12,
-                  }}
-                >
-                  <span>
-                    {category.icon} {category.name}
-                  </span>
-                  <span>{category.bucketTypeName}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </DashboardCard>
+      <div className="categories-page__toolbar">
+        <p>選擇分類以編輯名稱、圖示與支援類型。</p>
       </div>
+      <DashboardCard id="category-filters" title="篩選分類">
+        <div aria-label="分類類型篩選" className="filter-chip-list" role="group">
+          <FilterChip
+            label="全部"
+            onClick={() => setFilter('all')}
+            selected={filter === 'all'}
+          />
+          <FilterChip
+            label="支援支出"
+            onClick={() => setFilter('expense')}
+            selected={filter === 'expense'}
+          />
+          <FilterChip
+            label="支援收入"
+            onClick={() => setFilter('income')}
+            selected={filter === 'income'}
+          />
+        </div>
+        <label className="categories-page__search">
+          <span>搜尋分類名稱</span>
+          <input
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="輸入分類名稱"
+            type="search"
+            value={search}
+          />
+        </label>
+      </DashboardCard>
+      <DashboardCard id="category-list" title="分類清單">
+        {categoriesQuery.isPending && (
+          <p role="status">正在載入分類資料…</p>
+        )}
+        {categoriesQuery.isError && (
+          <div role="alert">
+            <p>{errorMessage}</p>
+            <button
+              disabled={categoriesQuery.isFetching}
+              onClick={() => void categoriesQuery.refetch()}
+              type="button"
+            >
+              重試
+            </button>
+          </div>
+        )}
+        {categoriesQuery.isSuccess && visibleCategories.length === 0 && (
+          <p role="status">
+            {categories.length === 0
+              ? '目前沒有分類。'
+              : '沒有符合篩選或搜尋條件的分類。'}
+          </p>
+        )}
+        {visibleCategories.length > 0 && (
+          <ul className="categories-page__list">
+            {visibleCategories.map((category) => (
+              <li className="categories-page__item" key={category.id}>
+                <div className="categories-page__item-heading">
+                  <strong className="categories-page__name">
+                    <span aria-hidden="true">{category.icon}</span>
+                    {category.name}
+                  </strong>
+                  <button
+                    className="categories-page__secondary-button"
+                    onClick={() => {
+                      updateCategoryMutation.reset();
+                      setDraft(createCategoryDraft(category));
+                    }}
+                    type="button"
+                  >
+                    編輯
+                  </button>
+                </div>
+                <p>
+                  支援類型：<span>{getSupportedTransactionTypes(category)}</span>
+                </p>
+                <p>
+                  現有 API 預算分類：
+                  <span>{bucketTypeLabels[category.bucketTypeName] ?? '未識別'}</span>
+                </p>
+                <p>本期使用次數：API 尚未提供</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DashboardCard>
+      {draft && (
+        <CategoryDialog
+          draft={draft}
+          isSaving={updateCategoryMutation.isPending}
+          onClose={closeDialog}
+          onDraftChange={updateDraft}
+          onSave={saveDraft}
+          saveError={updateCategoryMutation.error?.detail ?? null}
+        />
+      )}
     </main>
+  );
+}
+
+function getSupportedTransactionTypes(category: V4CategoryReadViewModel): string {
+  if (category.supportsExpense && category.supportsIncome) {
+    return '支出 + 收入';
+  }
+
+  if (category.supportsExpense) {
+    return '支出';
+  }
+
+  if (category.supportsIncome) {
+    return '收入';
+  }
+
+  return '未設定';
+}
+
+interface CategoryDialogProps {
+  draft: CategoryDraft;
+  isSaving: boolean;
+  onClose: () => void;
+  onDraftChange: (draft: CategoryDraft) => void;
+  onSave: (draft: CategoryDraft) => void;
+  saveError: string | null;
+}
+
+function CategoryDialog({
+  draft,
+  isSaving,
+  onClose,
+  onDraftChange,
+  onSave,
+  saveError,
+}: CategoryDialogProps) {
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const updateDraft = (updatedDraft: CategoryDraft) => {
+    setValidationError(null);
+    onDraftChange(updatedDraft);
+  };
+  const handleSave = () => {
+    if (!draft.name.trim()) {
+      setValidationError('請輸入分類名稱。');
+      return;
+    }
+
+    if (!draft.supportsExpense && !draft.supportsIncome) {
+      setValidationError('至少選擇一種支援的交易類型。');
+      return;
+    }
+
+    setValidationError(null);
+    onSave({ ...draft, name: draft.name.trim() });
+  };
+
+  return (
+    <div
+      className="categories-dialog-backdrop"
+      onClick={() => {
+        if (!isSaving) {
+          onClose();
+        }
+      }}
+      role="presentation"
+    >
+      <section
+        aria-describedby="category-dialog-note"
+        aria-labelledby="category-dialog-title"
+        aria-modal="true"
+        className="categories-dialog"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            if (!isSaving) {
+              onClose();
+            }
+            return;
+          }
+
+          if (event.key === 'Tab') {
+            const focusableElements = event.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not(:disabled), input:not(:disabled), select:not(:disabled)',
+            );
+            const firstElement = focusableElements.item(0);
+            const lastElement = focusableElements.item(focusableElements.length - 1);
+
+            if (
+              event.shiftKey
+              && document.activeElement === firstElement
+              && lastElement
+            ) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (
+              !event.shiftKey
+              && document.activeElement === lastElement
+              && firstElement
+            ) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+        }}
+        role="dialog"
+      >
+        <div className="categories-dialog__heading">
+          <h2 id="category-dialog-title">
+            編輯分類
+          </h2>
+          <button
+            aria-label="關閉分類視窗"
+            className="categories-page__secondary-button"
+            disabled={isSaving}
+            onClick={onClose}
+            type="button"
+          >
+            關閉
+          </button>
+        </div>
+        <label className="categories-dialog__field">
+          <span>圖示</span>
+          <select
+            disabled={isSaving}
+            onChange={(event) =>
+              updateDraft({ ...draft, icon: event.target.value })
+            }
+            value={draft.icon}
+          >
+            {categoryIcons.map((icon) => (
+              <option key={icon} value={icon}>{icon}</option>
+            ))}
+          </select>
+        </label>
+        <label className="categories-dialog__field">
+          <span>分類名稱</span>
+          <input
+            autoFocus
+            disabled={isSaving}
+            maxLength={50}
+            onChange={(event) =>
+              updateDraft({ ...draft, name: event.target.value })
+            }
+            placeholder="例如：餐飲、交通、薪資"
+            value={draft.name}
+          />
+        </label>
+        <fieldset className="categories-dialog__types">
+          <legend>可使用的交易類型</legend>
+          <label>
+            <input
+              checked={draft.supportsExpense}
+              disabled={isSaving}
+              onChange={(event) =>
+                updateDraft({ ...draft, supportsExpense: event.target.checked })
+              }
+              type="checkbox"
+            />
+            支出
+          </label>
+          <label>
+            <input
+              checked={draft.supportsIncome}
+              disabled={isSaving}
+              onChange={(event) =>
+                updateDraft({ ...draft, supportsIncome: event.target.checked })
+              }
+              type="checkbox"
+            />
+            收入
+          </label>
+          <p>同一分類可同時用於收入與支出。</p>
+        </fieldset>
+        {validationError && (
+          <p className="categories-page__notice" role="alert">
+            {validationError}
+          </p>
+        )}
+        {saveError && (
+          <p className="categories-page__notice" role="alert">
+            {saveError}
+          </p>
+        )}
+        <p className="categories-page__notice" id="category-dialog-note" role="status">
+          儲存時會保留此分類既有的預算分類設定。
+        </p>
+        <div className="categories-dialog__actions">
+          <button
+            className="categories-page__secondary-button"
+            disabled={isSaving}
+            onClick={onClose}
+            type="button"
+          >
+            取消
+          </button>
+          <button
+            className="categories-page__primary-button"
+            disabled={isSaving}
+            onClick={handleSave}
+            type="button"
+          >
+            {isSaving ? '儲存中…' : '儲存變更'}
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }

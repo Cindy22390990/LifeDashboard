@@ -7,12 +7,8 @@ import type {
 } from '../../api/dashboard-v4/dto/transactionDto';
 import { dashboardV4Keys } from '../../api/queryKeys';
 
-/**
- * GET /api/transactions 後端已支援、但 TransactionListFilter 尚未宣告的查詢參數。
- * 不修改 DTO contract，先在 hook 層擴充；命名與後端 query string 一致。
- */
+/** Query string parameters supported by GET /api/transactions but not in the base DTO. */
 export interface TransactionsListQueryFilter extends TransactionListFilter {
-  accountId?: string;
   startDate?: string;
   endDate?: string;
 }

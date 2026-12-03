@@ -15,6 +15,7 @@ interface AccountTypeSectionProps {
   totalBalance: number;
   onAddAccount: (accountType: AccountViewModelType) => void;
   onEditAccount: (account: AccountViewModel) => void;
+  onViewAccount: (account: AccountViewModel) => void;
   isLoading?: boolean;
 }
 
@@ -26,6 +27,7 @@ export function AccountTypeSection({
   totalBalance,
   onAddAccount,
   onEditAccount,
+  onViewAccount,
   isLoading = false,
 }: AccountTypeSectionProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
@@ -56,6 +58,7 @@ export function AccountTypeSection({
               key={account.id}
               account={account}
               onEdit={onEditAccount}
+              onViewDetails={onViewAccount}
             />
           ))}
         </div>

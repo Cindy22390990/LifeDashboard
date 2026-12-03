@@ -185,7 +185,9 @@ public sealed class DashboardV3SummaryApiTests
             user.Id,
             "Test category",
             "test",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: true);
         var transaction = new TransactionEntity(
             user.Id,
             account.Id,

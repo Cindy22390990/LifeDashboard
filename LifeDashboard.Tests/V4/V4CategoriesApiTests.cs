@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using LifeDashboard.Application.Features.V4.Dtos;
+using LifeDashboard.Application.Models.DTOs;
 using LifeDashboard.Domain.Entities;
 using LifeDashboard.Domain.Enums;
 using LifeDashboard.Infrastructure.Data;
@@ -34,7 +35,9 @@ public sealed class V4CategoriesApiTests
             user.Id,
             "Dining",
             "🍽",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -57,6 +60,8 @@ public sealed class V4CategoriesApiTests
         Assert.Equal("Dining", item.Name);
         Assert.Equal("🍽", item.Icon);
         Assert.Equal(BucketType.Living, item.BucketType);
+        Assert.True(item.SupportsExpense);
+        Assert.False(item.SupportsIncome);
         Assert.NotEqual(default, item.CreatedAt);
     }
 
@@ -96,12 +101,16 @@ public sealed class V4CategoriesApiTests
             owner.Id,
             "Owner",
             "O",
-            BucketType.Responsibility);
+            BucketType.Responsibility,
+            supportsExpense: true,
+            supportsIncome: false);
         var otherCategory = new Category(
             otherUser.Id,
             "Other",
             "X",
-            BucketType.Entertainment);
+            BucketType.Entertainment,
+            supportsExpense: true,
+            supportsIncome: true);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -132,5 +141,112 @@ public sealed class V4CategoriesApiTests
         using var response = await client.GetAsync("/api/categories");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateCategory_ShouldPersistSupportedTransactionTypes()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoryCreate", "test-hash");
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/categories",
+            new CreateCategoryDto
+            {
+                Name = "Salary",
+                Icon = "$",
+                BucketType = BucketType.Living,
+                SupportsExpense = false,
+                SupportsIncome = true
+            });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<CategoryDto>();
+        Assert.NotNull(result);
+        Assert.False(result.SupportsExpense);
+        Assert.True(result.SupportsIncome);
+    }
+
+    [Fact]
+    public async Task CreateCategory_ShouldRejectWhenNoTransactionTypeIsSupported()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4InvalidCategoryCreate", "test-hash");
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PostAsJsonAsync(
+            "/api/categories",
+            new CreateCategoryDto
+            {
+                Name = "Invalid",
+                Icon = "?",
+                BucketType = BucketType.Living,
+                SupportsExpense = false,
+                SupportsIncome = false
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateCategory_ShouldPersistSupportedTransactionTypes()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoryUpdate", "test-hash");
+        var category = new Category(
+            user.Id,
+            "Gift",
+            "🎁",
+            BucketType.Entertainment,
+            supportsExpense: true,
+            supportsIncome: false);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+            db.Users.Add(user);
+            db.Categories.Add(category);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var updateResponse = await client.PutAsJsonAsync(
+            $"/api/categories/{category.Id}",
+            new UpdateCategoryDto
+            {
+                Name = "Gift",
+                Icon = "🎁",
+                BucketType = BucketType.Entertainment,
+                SupportsExpense = true,
+                SupportsIncome = true
+            });
+
+        Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
+
+        using var getResponse = await client.GetAsync("/api/categories");
+        var result = await getResponse.Content
+            .ReadFromJsonAsync<CategoryReadDto[]>();
+        Assert.NotNull(result);
+        var updatedCategory = Assert.Single(result);
+        Assert.True(updatedCategory.SupportsExpense);
+        Assert.True(updatedCategory.SupportsIncome);
     }
 }

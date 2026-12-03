@@ -13,6 +13,8 @@ export interface ICategory {
   name: string;
   icon: string;
   bucketType: BucketType;
+  supportsExpense: boolean;
+  supportsIncome: boolean;
   createdAt: string;
 }
 
@@ -20,4 +22,6 @@ export interface ICategoryPayload {
   name: string;
   icon: string;
   bucketType: BucketType;
+  supportsExpense: boolean;
+  supportsIncome: boolean;
 }

@@ -27,6 +27,8 @@ public sealed class V4CategoryReader : IV4CategoryReader
                 category.Name,
                 category.Icon,
                 category.BucketType,
+                category.SupportsExpense,
+                category.SupportsIncome,
                 category.CreatedAt))
             .ToArrayAsync(cancellationToken);
     }

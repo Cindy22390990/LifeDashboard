@@ -23,7 +23,13 @@ public class BudgetRadarSoftDeleteRegressionTests
 
         var user = new User($"BudgetRadarSoftDelete-{Guid.NewGuid():N}", "test-hash");
         var account = new Account(user.Id, "Radar account", AccountType.Cashflow, 10_000m);
-        var category = new Category(user.Id, "Food", "food", BucketType.Living);
+        var category = new Category(
+            user.Id,
+            "Food",
+            "food",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
         var activeTransaction = CreateExpense(user.Id, account.Id, category, 3_000m);
         var deletedTransaction = CreateExpense(user.Id, account.Id, category, 5_000m);
 

@@ -1,5 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { ApiError } from '../../../../api/dashboardV4/apiError';
+import {
+  CATEGORY_INITIALIZATION_FAILED,
+  CATEGORY_INITIALIZATION_PENDING,
+  type ApiError,
+} from '../../../../api/dashboardV4/apiError';
 import type {
   CreateTransactionRequest,
   CreateTransactionType,
@@ -7,6 +11,7 @@ import type {
 import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
 import { useCategoriesReadQuery } from '../../../../hooks/dashboardV4/useCategoriesReadQuery';
 import { useCreateTransactionMutation } from '../../../../hooks/dashboardV4/useCreateTransactionMutation';
+import { useOnboardingStore } from '../../../../application/stores/onboardingStore';
 import './TransactionBottomSheet.css';
 
 interface TransactionBottomSheetProps {
@@ -84,6 +89,15 @@ export function TransactionBottomSheet({
   );
   const [note, setNote] = useState('');
   const [validationError, setValidationError] = useState('');
+  const retryInitialization = useOnboardingStore(
+    (state) => state.retryInitialization,
+  );
+  const onboardingRetryable = useOnboardingStore(
+    (state) => state.canRetry,
+  );
+  const onboardingRetrying = useOnboardingStore(
+    (state) => state.isLoading,
+  );
 
   const accounts = accountsQuery.data?.items ?? [];
   const categories = categoriesQuery.data ?? [];
@@ -171,9 +185,19 @@ export function TransactionBottomSheet({
     });
   };
 
+  const initializationErrorCode =
+    createMutation.error?.code;
+  const initializationPending =
+    initializationErrorCode === CATEGORY_INITIALIZATION_PENDING;
+  const initializationFailed =
+    initializationErrorCode === CATEGORY_INITIALIZATION_FAILED;
   const errorMessage =
     validationError ||
-    (createMutation.error ? getCreateErrorMessage(createMutation.error) : '');
+    (
+      createMutation.error && !initializationPending && !initializationFailed
+        ? getCreateErrorMessage(createMutation.error)
+        : ''
+    );
   const noAccounts = !accountsQuery.isLoading && accounts.length === 0;
 
   return (
@@ -328,6 +352,23 @@ export function TransactionBottomSheet({
             <p className="v4-transaction-sheet__error" role="alert">
               無法載入帳戶或分類，請重新整理後再試。
             </p>
+          )}
+          {initializationPending && (
+            <p className="v4-transaction-sheet__error" role="alert">
+              分類初始化尚未完成，請稍後再試。
+            </p>
+          )}
+          {initializationFailed && (
+            <div className="v4-transaction-sheet__error" role="alert">
+              <p>分類初始化失敗，請先完成初始化重試。</p>
+              <button
+                type="button"
+                disabled={!onboardingRetryable || onboardingRetrying}
+                onClick={() => void retryInitialization()}
+              >
+                {onboardingRetrying ? '重試中…' : 'Retry'}
+              </button>
+            </div>
           )}
           {errorMessage && (
             <p className="v4-transaction-sheet__error" role="alert">

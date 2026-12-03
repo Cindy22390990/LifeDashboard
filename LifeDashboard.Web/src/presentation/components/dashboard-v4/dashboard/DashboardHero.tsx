@@ -1,4 +1,6 @@
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
+import { useTranslation } from 'react-i18next';
+import { formatDate, formatSensitiveMoney } from '../../../../i18n/formatters';
+import { Link } from 'react-router-dom';
 import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 
 interface DashboardHeroProps {
@@ -9,21 +11,35 @@ interface DashboardHeroProps {
 }
 
 export function DashboardHero({
-  dateLabel = '2026年11月30日',
-  remaining = 650,
-  spentToday = 350,
-  dailyLimit = 1000,
+  dateLabel,
+  remaining,
+  spentToday,
+  dailyLimit,
 }: DashboardHeroProps) {
+  const { i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const toggleVisibility = usePrivacyDisplayStore((state) => state.toggleVisibility);
 
   return (
     <section className="v4-dashboard-hero" aria-labelledby="v4-dashboard-hero-title">
       <div>
-        <p className="v4-dashboard-hero__eyebrow">{dateLabel}</p>
-        <h1 id="v4-dashboard-hero-title">今日可以再花</h1>
+        <p className="v4-dashboard-hero__eyebrow">
+          {dateLabel ? (
+            <time dateTime={dateLabel}>
+              {formatDate(dateLabel, locale, {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </time>
+          ) : '—'}
+        </p>
+        <h2 id="v4-dashboard-hero-title">今日可以再花</h2>
         <strong className="v4-dashboard-hero__remaining">
-          {formatSensitiveMoney(remaining, 'zh-TW', isAmountHidden)}
+          {remaining === undefined
+            ? '—'
+            : formatSensitiveMoney(remaining, 'zh-TW', isAmountHidden)}
         </strong>
       </div>
       <div className="v4-dashboard-hero__actions">
@@ -35,16 +51,24 @@ export function DashboardHero({
         >
           {isAmountHidden ? '顯示金額' : '隱藏金額'}
         </button>
-        <a href="/dashboard-v4/transactions">快速記帳</a>
+        <Link to="/dashboard-v4/transactions">前往交易</Link>
       </div>
       <dl className="v4-dashboard-hero__metrics">
         <div>
           <dt>今日已花</dt>
-          <dd>{formatSensitiveMoney(spentToday, 'zh-TW', isAmountHidden)}</dd>
+          <dd>
+            {spentToday === undefined
+              ? '—'
+              : formatSensitiveMoney(spentToday, 'zh-TW', isAmountHidden)}
+          </dd>
         </div>
         <div>
           <dt>今日上限</dt>
-          <dd>{formatSensitiveMoney(dailyLimit, 'zh-TW', isAmountHidden)}</dd>
+          <dd>
+            {dailyLimit === undefined
+              ? '—'
+              : formatSensitiveMoney(dailyLimit, 'zh-TW', isAmountHidden)}
+          </dd>
         </div>
       </dl>
     </section>

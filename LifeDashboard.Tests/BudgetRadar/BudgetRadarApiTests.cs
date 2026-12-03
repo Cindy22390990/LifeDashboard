@@ -82,7 +82,9 @@ public class BudgetRadarApiTests
             userB.Id,
             "User B living",
             "home",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: false,
+            supportsIncome: true);
         var transactionB = new TransactionEntity(
             userB.Id,
             accountB.Id,
@@ -170,12 +172,16 @@ public class BudgetRadarApiTests
             user.Id,
             "Living",
             "home",
-            BucketType.Living);
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
         var responsibilityCategory = new Category(
             user.Id,
             "Responsibility",
             "bill",
-            BucketType.Responsibility);
+            BucketType.Responsibility,
+            supportsExpense: true,
+            supportsIncome: false);
 
         var transactions = new[]
         {
