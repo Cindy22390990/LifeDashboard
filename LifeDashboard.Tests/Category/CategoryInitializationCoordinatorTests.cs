@@ -10,11 +10,11 @@ namespace LifeDashboard.Tests.CategoryTemplates;
 public sealed class CategoryInitializationCoordinatorTests
 {
     [Fact]
-    public async Task InitializeAsync_pending_copies_then_completes()
+    public async Task InitializeAsync_claims_pending_before_copy_and_completes()
     {
         var userId = Guid.NewGuid();
-        var onboarding = new UserOnboarding(userId, 1);
-        var repository = CreateRepository(onboarding);
+        var onboarding = new UserOnboarding(userId);
+        var repository = CreateRepository(onboarding, claimSucceeded: true);
         var copyService = new Mock<ICategoryTemplateCopyService>();
         copyService
             .Setup(service => service.CopyDefaultCategoriesAsync(userId))
@@ -23,8 +23,12 @@ public sealed class CategoryInitializationCoordinatorTests
             repository.Object,
             copyService.Object);
 
-        await coordinator.InitializeAsync(userId);
+        var started = await coordinator.TryInitializeAsync(
+            userId,
+            CategoryInitializationStatus.Pending,
+            CancellationToken.None);
 
+        Assert.True(started);
         Assert.Equal(
             CategoryInitializationStatus.Completed,
             onboarding.CategoryInitializationStatus);
@@ -34,24 +38,89 @@ public sealed class CategoryInitializationCoordinatorTests
             service => service.CopyDefaultCategoriesAsync(userId),
             Times.Once);
         repository.Verify(
+            repo => repo.TryStartCategoryInitializationAsync(
+                onboarding,
+                CategoryInitializationStatus.Pending,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        repository.Verify(
             repo => repo.SaveAsync(onboarding, It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task InitializeAsync_does_not_copy_when_claim_is_lost()
+    {
+        var userId = Guid.NewGuid();
+        var onboarding = new UserOnboarding(userId);
+        var repository = CreateRepository(onboarding, claimSucceeded: false);
+        var copyService = new Mock<ICategoryTemplateCopyService>();
+        var coordinator = new CategoryInitializationCoordinator(
+            repository.Object,
+            copyService.Object);
+
+        var started = await coordinator.TryInitializeAsync(
+            userId,
+            CategoryInitializationStatus.Pending,
+            CancellationToken.None);
+
+        Assert.False(started);
+        copyService.Verify(
+            service => service.CopyDefaultCategoriesAsync(It.IsAny<Guid>()),
+            Times.Never);
+        repository.Verify(
+            repo => repo.SaveAsync(It.IsAny<UserOnboarding>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task InitializeAsync_does_not_claim_in_progress()
+    {
+        var userId = Guid.NewGuid();
+        var onboarding = new UserOnboarding(userId);
+        onboarding.StartCategoryInitialization(1);
+        var repository = CreateRepository(onboarding, claimSucceeded: true);
+        var copyService = new Mock<ICategoryTemplateCopyService>();
+        var coordinator = new CategoryInitializationCoordinator(
+            repository.Object,
+            copyService.Object);
+
+        var started = await coordinator.TryInitializeAsync(
+            userId,
+            CategoryInitializationStatus.InProgress,
+            CancellationToken.None);
+
+        Assert.False(started);
+        repository.Verify(
+            repo => repo.TryStartCategoryInitializationAsync(
+                It.IsAny<UserOnboarding>(),
+                It.IsAny<CategoryInitializationStatus>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        copyService.Verify(
+            service => service.CopyDefaultCategoriesAsync(It.IsAny<Guid>()),
+            Times.Never);
     }
 
     [Fact]
     public async Task InitializeAsync_completed_does_not_copy()
     {
         var userId = Guid.NewGuid();
-        var onboarding = new UserOnboarding(userId, 1);
+        var onboarding = new UserOnboarding(userId);
+        onboarding.StartCategoryInitialization(1);
         onboarding.CompleteCategoryInitialization();
-        var repository = CreateRepository(onboarding);
+        var repository = CreateRepository(onboarding, claimSucceeded: true);
         var copyService = new Mock<ICategoryTemplateCopyService>();
         var coordinator = new CategoryInitializationCoordinator(
             repository.Object,
             copyService.Object);
 
-        await coordinator.InitializeAsync(userId);
+        var started = await coordinator.TryInitializeAsync(
+            userId,
+            CategoryInitializationStatus.Pending,
+            CancellationToken.None);
 
+        Assert.False(started);
         copyService.Verify(
             service => service.CopyDefaultCategoriesAsync(It.IsAny<Guid>()),
             Times.Never);
@@ -64,16 +133,20 @@ public sealed class CategoryInitializationCoordinatorTests
     public async Task InitializeAsync_not_required_does_not_copy()
     {
         var userId = Guid.NewGuid();
-        var onboarding = new UserOnboarding(userId, 1);
+        var onboarding = new UserOnboarding(userId);
         onboarding.MarkNotRequired();
-        var repository = CreateRepository(onboarding);
+        var repository = CreateRepository(onboarding, claimSucceeded: true);
         var copyService = new Mock<ICategoryTemplateCopyService>();
         var coordinator = new CategoryInitializationCoordinator(
             repository.Object,
             copyService.Object);
 
-        await coordinator.InitializeAsync(userId);
+        var started = await coordinator.TryInitializeAsync(
+            userId,
+            CategoryInitializationStatus.Pending,
+            CancellationToken.None);
 
+        Assert.False(started);
         copyService.Verify(
             service => service.CopyDefaultCategoriesAsync(It.IsAny<Guid>()),
             Times.Never);
@@ -83,12 +156,13 @@ public sealed class CategoryInitializationCoordinatorTests
     }
 
     [Fact]
-    public async Task InitializeAsync_failed_retries_then_completes()
+    public async Task InitializeAsync_failed_state_retries_then_completes()
     {
         var userId = Guid.NewGuid();
-        var onboarding = new UserOnboarding(userId, 1);
+        var onboarding = new UserOnboarding(userId);
+        onboarding.StartCategoryInitialization(1);
         onboarding.MarkCategoryInitializationFailed();
-        var repository = CreateRepository(onboarding);
+        var repository = CreateRepository(onboarding, claimSucceeded: true);
         var copyService = new Mock<ICategoryTemplateCopyService>();
         copyService
             .Setup(service => service.CopyDefaultCategoriesAsync(userId))
@@ -97,8 +171,12 @@ public sealed class CategoryInitializationCoordinatorTests
             repository.Object,
             copyService.Object);
 
-        await coordinator.InitializeAsync(userId);
+        var started = await coordinator.TryInitializeAsync(
+            userId,
+            CategoryInitializationStatus.RetryableFailure,
+            CancellationToken.None);
 
+        Assert.True(started);
         Assert.Equal(
             CategoryInitializationStatus.Completed,
             onboarding.CategoryInitializationStatus);
@@ -111,8 +189,8 @@ public sealed class CategoryInitializationCoordinatorTests
     public async Task InitializeAsync_copy_throw_marks_failed_and_rethrows()
     {
         var userId = Guid.NewGuid();
-        var onboarding = new UserOnboarding(userId, 1);
-        var repository = CreateRepository(onboarding);
+        var onboarding = new UserOnboarding(userId);
+        var repository = CreateRepository(onboarding, claimSucceeded: true);
         var copyService = new Mock<ICategoryTemplateCopyService>();
         var expectedException = new InvalidOperationException("copy failed");
         copyService
@@ -123,7 +201,10 @@ public sealed class CategoryInitializationCoordinatorTests
             copyService.Object);
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => coordinator.InitializeAsync(userId));
+            () => coordinator.TryInitializeAsync(
+                userId,
+                CategoryInitializationStatus.Pending,
+                CancellationToken.None));
 
         Assert.Same(expectedException, thrown);
         Assert.Equal(
@@ -140,9 +221,7 @@ public sealed class CategoryInitializationCoordinatorTests
         var userId = Guid.NewGuid();
         var repository = new Mock<IUserOnboardingRepository>();
         repository
-            .Setup(repo => repo.GetByUserIdAsync(
-                userId,
-                It.IsAny<CancellationToken>()))
+            .Setup(repo => repo.GetByUserIdAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserOnboarding?)null);
         var copyService = new Mock<ICategoryTemplateCopyService>();
         var coordinator = new CategoryInitializationCoordinator(
@@ -150,7 +229,10 @@ public sealed class CategoryInitializationCoordinatorTests
             copyService.Object);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => coordinator.InitializeAsync(userId));
+            () => coordinator.TryInitializeAsync(
+                userId,
+                CategoryInitializationStatus.Pending,
+                CancellationToken.None));
 
         Assert.Contains("找不到 UserOnboarding", exception.Message);
         copyService.Verify(
@@ -159,7 +241,8 @@ public sealed class CategoryInitializationCoordinatorTests
     }
 
     private static Mock<IUserOnboardingRepository> CreateRepository(
-        UserOnboarding onboarding)
+        UserOnboarding onboarding,
+        bool claimSucceeded)
     {
         var repository = new Mock<IUserOnboardingRepository>();
         repository
@@ -167,6 +250,12 @@ public sealed class CategoryInitializationCoordinatorTests
                 onboarding.UserId,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(onboarding);
+        repository
+            .Setup(repo => repo.TryStartCategoryInitializationAsync(
+                onboarding,
+                It.IsAny<CategoryInitializationStatus>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(claimSucceeded);
         repository
             .Setup(repo => repo.SaveAsync(
                 onboarding,

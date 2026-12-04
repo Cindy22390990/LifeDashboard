@@ -19,16 +19,26 @@ public sealed class CategoryInitializationCoordinator : ICategoryInitializationC
         _copyService = copyService;
     }
 
-    public async Task InitializeAsync(Guid userId)
+    public async Task<bool> TryInitializeAsync(
+        Guid userId,
+        CategoryInitializationStatus expectedStatus,
+        CancellationToken cancellationToken)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("UserId 不可為空值。", nameof(userId));
         }
 
+        if (expectedStatus is not (
+            CategoryInitializationStatus.Pending or
+            CategoryInitializationStatus.RetryableFailure))
+        {
+            return false;
+        }
+
         var onboarding = await _onboardingRepository.GetByUserIdAsync(
             userId,
-            CancellationToken.None);
+            cancellationToken);
 
         if (onboarding is null)
         {
@@ -36,31 +46,32 @@ public sealed class CategoryInitializationCoordinator : ICategoryInitializationC
                 $"找不到 UserOnboarding：{userId}。");
         }
 
-        switch (onboarding.CategoryInitializationStatus)
+        if (onboarding.CategoryInitializationStatus != expectedStatus)
         {
-            case CategoryInitializationStatus.NotRequired:
-            case CategoryInitializationStatus.Completed:
-                return;
-
-            case CategoryInitializationStatus.InProgress:
-            case CategoryInitializationStatus.RetryableFailure:
-                await RunCopyAsync(onboarding);
-                return;
-
-            default:
-                throw new InvalidOperationException(
-                    $"不支援的 Category Initialization Status：{onboarding.CategoryInitializationStatus}。");
+            return false;
         }
+
+        var catalogVersion =
+            onboarding.CategoryCatalogVersion ?? DefaultCatalogVersion;
+        onboarding.StartCategoryInitialization(catalogVersion);
+
+        var claimed = await _onboardingRepository.TryStartCategoryInitializationAsync(
+            onboarding,
+            expectedStatus,
+            cancellationToken);
+        if (!claimed)
+        {
+            return false;
+        }
+
+        await RunCopyAsync(onboarding, CancellationToken.None);
+        return true;
     }
 
     private async Task RunCopyAsync(
-        LifeDashboard.Domain.Entities.UserOnboarding onboarding)
+        LifeDashboard.Domain.Entities.UserOnboarding onboarding,
+        CancellationToken cancellationToken)
     {
-        var catalogVersion =
-            onboarding.CategoryCatalogVersion ?? DefaultCatalogVersion;
-
-        onboarding.StartCategoryInitialization(catalogVersion);
-
         try
         {
             await _copyService.CopyDefaultCategoriesAsync(onboarding.UserId);
@@ -71,7 +82,7 @@ public sealed class CategoryInitializationCoordinator : ICategoryInitializationC
 
             await _onboardingRepository.SaveAsync(
                 onboarding,
-                CancellationToken.None);
+                cancellationToken);
 
             throw;
         }
@@ -80,6 +91,6 @@ public sealed class CategoryInitializationCoordinator : ICategoryInitializationC
 
         await _onboardingRepository.SaveAsync(
             onboarding,
-            CancellationToken.None);
+            cancellationToken);
     }
 }

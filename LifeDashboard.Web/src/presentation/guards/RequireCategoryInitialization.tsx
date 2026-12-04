@@ -21,7 +21,12 @@ export function RequireCategoryInitialization({
     return <OnboardingFailurePage />;
   }
 
-  if (status === 'InProgress' || status === null || isLoading) {
+  if (
+    status === 'Pending' ||
+    status === 'InProgress' ||
+    status === null ||
+    isLoading
+  ) {
     return <OnboardingPendingPage />;
   }
 

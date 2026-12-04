@@ -9,7 +9,7 @@ export function OnboardingFailurePage() {
   const error = useOnboardingStore((state) => state.error);
 
   const handleRetry = () => {
-    void retryInitialization();
+    void retryInitialization().catch(() => undefined);
   };
 
   return (

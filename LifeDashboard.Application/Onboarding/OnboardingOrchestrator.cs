@@ -17,50 +17,57 @@ public sealed class OnboardingOrchestrator : IOnboardingOrchestrator
         _categoryCoordinator = categoryCoordinator;
     }
 
-    public async Task EnsureInitializedAsync(Guid userId)
+    public async Task<OnboardingStatusDto> InitializeAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
     {
-        if (userId == Guid.Empty)
+        var onboarding = await GetOnboardingAsync(userId, cancellationToken);
+        if (onboarding.CategoryInitializationStatus == CategoryInitializationStatus.Pending)
         {
-            throw new ArgumentException("UserId 不可為空值。", nameof(userId));
+            await _categoryCoordinator.TryInitializeAsync(
+                userId,
+                CategoryInitializationStatus.Pending,
+                cancellationToken);
         }
 
-        var onboarding = await _onboardingRepository.GetByUserIdAsync(
-            userId,
-            CancellationToken.None);
-
-        if (onboarding is null)
-        {
-            throw new InvalidOperationException(
-                $"找不到 UserOnboarding：{userId}。");
-        }
-
-        switch (onboarding.CategoryInitializationStatus)
-        {
-            case CategoryInitializationStatus.NotRequired:
-            case CategoryInitializationStatus.Completed:
-                return;
-
-            case CategoryInitializationStatus.InProgress:
-            case CategoryInitializationStatus.RetryableFailure:
-                await _categoryCoordinator.InitializeAsync(userId);
-                return;
-
-            default:
-                throw new InvalidOperationException(
-                    $"不支援的 Category Initialization Status：{onboarding.CategoryInitializationStatus}。");
-        }
+        return await GetStatusAsync(userId, cancellationToken);
     }
 
-    public async Task<OnboardingStatusDto> GetStatusAsync(Guid userId)
+    public async Task<OnboardingStatusDto> RetryAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var onboarding = await GetOnboardingAsync(userId, cancellationToken);
+        if (onboarding.CategoryInitializationStatus == CategoryInitializationStatus.RetryableFailure)
+        {
+            await _categoryCoordinator.TryInitializeAsync(
+                userId,
+                CategoryInitializationStatus.RetryableFailure,
+                cancellationToken);
+        }
+
+        return await GetStatusAsync(userId, cancellationToken);
+    }
+
+    public async Task<OnboardingStatusDto> GetStatusAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var onboarding = await GetOnboardingAsync(userId, cancellationToken);
+
+        return MapStatus(onboarding);
+    }
+
+    private async Task<LifeDashboard.Domain.Entities.UserOnboarding> GetOnboardingAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("UserId 不可為空值。", nameof(userId));
         }
 
-        var onboarding = await _onboardingRepository.GetByUserIdAsync(
-            userId,
-            CancellationToken.None);
+        var onboarding = await _onboardingRepository.GetByUserIdAsync(userId, cancellationToken);
 
         if (onboarding is null)
         {
@@ -68,6 +75,12 @@ public sealed class OnboardingOrchestrator : IOnboardingOrchestrator
                 $"找不到 UserOnboarding：{userId}。");
         }
 
+        return onboarding;
+    }
+
+    private static OnboardingStatusDto MapStatus(
+        LifeDashboard.Domain.Entities.UserOnboarding onboarding)
+    {
         return onboarding.CategoryInitializationStatus switch
         {
             CategoryInitializationStatus.Completed => new OnboardingStatusDto(
@@ -89,6 +102,11 @@ public sealed class OnboardingOrchestrator : IOnboardingOrchestrator
                 nameof(CategoryInitializationStatus.RetryableFailure),
                 onboarding.CategoryCatalogVersion,
                 CanRetry: true,
+                Initialized: false),
+            CategoryInitializationStatus.Pending => new OnboardingStatusDto(
+                nameof(CategoryInitializationStatus.Pending),
+                onboarding.CategoryCatalogVersion,
+                CanRetry: false,
                 Initialized: false),
             _ => throw new InvalidOperationException(
                 $"不支援的 Category Initialization Status：{onboarding.CategoryInitializationStatus}。")

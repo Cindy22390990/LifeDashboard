@@ -66,6 +66,18 @@ axiosInstance.interceptors.response.use(
     },
     (error) => {
 
+        if (
+            axios.isCancel(error) ||
+            (
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error &&
+                error.code === 'ERR_CANCELED'
+            )
+        ) {
+            return Promise.reject(error);
+        }
+
         const requestUrl = error.config?.url ?? '';
         const isLoginRequest = requestUrl.toLowerCase().includes('/auth/login');
 

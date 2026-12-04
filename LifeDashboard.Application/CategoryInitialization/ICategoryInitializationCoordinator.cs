@@ -1,6 +1,11 @@
+using LifeDashboard.Domain.Enums;
+
 namespace LifeDashboard.Application.CategoryInitialization;
 
 public interface ICategoryInitializationCoordinator
 {
-    Task InitializeAsync(Guid userId);
+    Task<bool> TryInitializeAsync(
+        Guid userId,
+        CategoryInitializationStatus expectedStatus,
+        CancellationToken cancellationToken);
 }
