@@ -29,6 +29,17 @@ public class CategoryRepository : ICategoryRepository
                 category.Id == id && category.UserId == userId);
     }
 
+    public Task<bool> IsUsedByTransactionsAsync(
+        Guid categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Transactions
+            .IgnoreQueryFilters()
+            .AnyAsync(
+                transaction => transaction.CategoryId == categoryId,
+                cancellationToken);
+    }
+
     public async Task AddAsync(Category category)
     {
         await _context.Categories.AddAsync(category);

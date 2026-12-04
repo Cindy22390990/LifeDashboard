@@ -14,6 +14,16 @@ public sealed class UserPreferenceRepository : IUserPreferenceRepository
         _context = context;
     }
 
+    public Task<bool> IsDefaultCategoryAsync(
+        Guid categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.UserPreferences
+            .AnyAsync(
+                preference => preference.DefaultCategoryId == categoryId,
+                cancellationToken);
+    }
+
     public Task<UserPreference?> GetByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken)

@@ -1,4 +1,5 @@
 using LifeDashboard.Api.Extensions;
+using LifeDashboard.Application.Exceptions;
 using LifeDashboard.Application.Models.DTOs;
 using LifeDashboard.Application.Services.Interfaces;
 using LifeDashboard.Application.Features.V4.Dtos;
@@ -62,17 +63,33 @@ public class CategoryController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeleteCategory(Guid id)
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteCategory(
+        Guid id,
+        CancellationToken cancellationToken)
     {
         try
         {
             var userId = User.GetUserId();
-            await _categoryService.DeleteAsync(id, userId);
+            await _categoryService.DeleteAsync(id, userId, cancellationToken);
             return NoContent();
         }
         catch (KeyNotFoundException exception)
         {
             return NotFound(new { message = exception.Message });
+        }
+        catch (CategoryDeletionConflictException exception)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Type = "https://api.lifedashboard/errors/category-delete-conflict",
+                Title = "Category cannot be deleted",
+                Status = StatusCodes.Status409Conflict,
+                Detail = exception.Message,
+                Instance = HttpContext.Request.Path
+            });
         }
     }
 }
