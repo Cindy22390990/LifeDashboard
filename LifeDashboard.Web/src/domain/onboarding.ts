@@ -1,4 +1,5 @@
 export type OnboardingStatus =
+  | 'Pending'
   | 'Completed'
   | 'NotRequired'
   | 'InProgress'
@@ -9,9 +10,4 @@ export interface OnboardingStatusResponse {
   catalogVersion: number | null;
   initialized: boolean;
   canRetry: boolean;
-}
-
-export interface OnboardingRetryResponse {
-  success: boolean;
-  initializationStatus: string;
 }

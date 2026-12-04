@@ -1,5 +1,6 @@
 using LifeDashboard.Application.Repositories.Interfaces;
 using LifeDashboard.Domain.Entities;
+using LifeDashboard.Domain.Enums;
 using LifeDashboard.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,5 +47,31 @@ public sealed class UserOnboardingRepository : IUserOnboardingRepository
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> TryStartCategoryInitializationAsync(
+        UserOnboarding onboarding,
+        CategoryInitializationStatus expectedStatus,
+        CancellationToken cancellationToken)
+    {
+        var updatedRows = await _context.UserOnboardings
+            .Where(item =>
+                item.UserId == onboarding.UserId &&
+                item.CategoryInitializationStatus == expectedStatus)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        item => item.CategoryInitializationStatus,
+                        onboarding.CategoryInitializationStatus)
+                    .SetProperty(
+                        item => item.CategoryCatalogVersion,
+                        onboarding.CategoryCatalogVersion)
+                    .SetProperty(item => item.StartedAtUtc, onboarding.StartedAtUtc)
+                    .SetProperty(item => item.CompletedAtUtc, onboarding.CompletedAtUtc)
+                    .SetProperty(item => item.LastAttemptAtUtc, onboarding.LastAttemptAtUtc)
+                    .SetProperty(item => item.UpdatedAtUtc, onboarding.UpdatedAtUtc),
+                cancellationToken);
+
+        return updatedRows == 1;
     }
 }

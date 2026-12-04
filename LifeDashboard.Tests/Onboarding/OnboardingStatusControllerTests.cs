@@ -21,7 +21,7 @@ public sealed class OnboardingStatusControllerTests
         var userId = Guid.NewGuid();
         var orchestrator = new Mock<IOnboardingOrchestrator>();
         orchestrator
-            .Setup(service => service.GetStatusAsync(userId))
+            .Setup(service => service.GetStatusAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new OnboardingStatusDto(
                 "InProgress",
                 1,
@@ -38,7 +38,7 @@ public sealed class OnboardingStatusControllerTests
         Assert.False(response.CanRetry);
         Assert.False(response.Initialized);
         orchestrator.Verify(
-            service => service.GetStatusAsync(userId),
+            service => service.GetStatusAsync(userId, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -48,7 +48,7 @@ public sealed class OnboardingStatusControllerTests
         var userId = Guid.NewGuid();
         var orchestrator = new Mock<IOnboardingOrchestrator>();
         orchestrator
-            .Setup(service => service.GetStatusAsync(userId))
+            .Setup(service => service.GetStatusAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new OnboardingStatusDto(
                 "RetryableFailure",
                 1,
@@ -66,12 +66,36 @@ public sealed class OnboardingStatusControllerTests
     }
 
     [Fact]
+    public async Task Status_pending_returns_not_initialized_and_not_retryable()
+    {
+        var userId = Guid.NewGuid();
+        var orchestrator = new Mock<IOnboardingOrchestrator>();
+        orchestrator
+            .Setup(service => service.GetStatusAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OnboardingStatusDto(
+                "Pending",
+                null,
+                CanRetry: false,
+                Initialized: false));
+        var controller = CreateController(orchestrator.Object, userId);
+
+        var result = await controller.Status(CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var response = Assert.IsType<OnboardingStatusResponseDto>(ok.Value);
+        Assert.Equal("Pending", response.Status);
+        Assert.Null(response.CatalogVersion);
+        Assert.False(response.CanRetry);
+        Assert.False(response.Initialized);
+    }
+
+    [Fact]
     public async Task Status_completed_returns_initialized()
     {
         var userId = Guid.NewGuid();
         var orchestrator = new Mock<IOnboardingOrchestrator>();
         orchestrator
-            .Setup(service => service.GetStatusAsync(userId))
+            .Setup(service => service.GetStatusAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new OnboardingStatusDto(
                 "Completed",
                 1,
@@ -107,7 +131,9 @@ public sealed class OnboardingStatusControllerTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         orchestrator.Verify(
-            service => service.GetStatusAsync(It.IsAny<Guid>()),
+            service => service.GetStatusAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
     }
 

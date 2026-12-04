@@ -6,6 +6,9 @@ import { synchronizeAuthenticatedOnboarding } from './onboardingBootstrap';
 export function useAuthenticatedOnboardingBootstrap(): void {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const loadStatus = useOnboardingStore((state) => state.loadStatus);
+  const initializePending = useOnboardingStore(
+    (state) => state.initializePending,
+  );
   const reset = useOnboardingStore((state) => state.reset);
   const previousAuthenticated = useRef<boolean | null>(null);
 
@@ -17,7 +20,8 @@ export function useAuthenticatedOnboardingBootstrap(): void {
     previousAuthenticated.current = isAuthenticated;
     void synchronizeAuthenticatedOnboarding(isAuthenticated, {
       loadStatus,
+      initializePending,
       reset,
     });
-  }, [isAuthenticated, loadStatus, reset]);
+  }, [isAuthenticated, initializePending, loadStatus, reset]);
 }

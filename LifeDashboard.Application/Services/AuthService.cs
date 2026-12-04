@@ -1,8 +1,8 @@
 using LifeDashboard.Application.Interfaces.Security;
 using LifeDashboard.Application.Models.DTOs.Auth;
+using LifeDashboard.Application.Registration;
 using LifeDashboard.Application.Repositories.Interfaces;
 using LifeDashboard.Application.Services.Interfaces;
-using LifeDashboard.Domain.Entities;
 
 
 namespace LifeDashboard.Application.Services;
@@ -11,7 +11,7 @@ namespace LifeDashboard.Application.Services;
 // ============================================
 // Authentication Service
 // 負責:
-// 1. 建立 User
+// 1. 委派註冊 workflow
 // 2. 驗證帳號密碼
 // 3. 呼叫 JWT Token Generator
 // 不負責:
@@ -28,17 +28,20 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher _passwordHasher;
 
     private readonly ITokenGenerator _tokenGenerator;
+    private readonly IRegisterUserWorkflow _registerUserWorkflow;
 
 
 
     public AuthService(
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
-        ITokenGenerator tokenGenerator)
+        ITokenGenerator tokenGenerator,
+        IRegisterUserWorkflow registerUserWorkflow)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _tokenGenerator = tokenGenerator;
+        _registerUserWorkflow = registerUserWorkflow;
     }
 
     // ============================================
@@ -58,37 +61,7 @@ public class AuthService : IAuthService
     public async Task RegisterAsync(
         RegisterRequest request)
     {
-
-        var existingUser =
-            await _userRepository
-            .GetByUsernameAsync(
-                request.Username
-            );
-
-
-        if(existingUser != null)
-        {
-            throw new InvalidOperationException(
-                "帳號已存在"
-            );
-        }
-
-
-
-        var passwordHash =
-            _passwordHasher.Hash(
-                request.Password);
-
-
-
-        var user = new User(
-            request.Username,
-            passwordHash);
-
-
-
-        await _userRepository.AddAsync(user);
-
+        await _registerUserWorkflow.RegisterAsync(request);
     }
 
 

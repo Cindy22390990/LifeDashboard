@@ -17,17 +17,38 @@ public sealed class OnboardingController : ControllerBase
         _onboardingOrchestrator = onboardingOrchestrator;
     }
 
-    [HttpPost("retry")]
-    [ProducesResponseType(typeof(OnboardingRetryResponseDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<OnboardingRetryResponseDto>> Retry(
+    [HttpPost("initialize")]
+    [ProducesResponseType(typeof(OnboardingStatusResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(OnboardingStatusResponseDto), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OnboardingStatusResponseDto>> Initialize(
         CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
-        await _onboardingOrchestrator.EnsureInitializedAsync(userId);
+        var current = await _onboardingOrchestrator.GetStatusAsync(userId, cancellationToken);
+        if (current.Status != "Pending")
+        {
+            return Conflict(ToResponse(current));
+        }
 
-        return Ok(new OnboardingRetryResponseDto(
-            Success: true,
-            InitializationStatus: "Completed"));
+        var status = await _onboardingOrchestrator.InitializeAsync(userId, cancellationToken);
+        return Ok(ToResponse(status));
+    }
+
+    [HttpPost("retry")]
+    [ProducesResponseType(typeof(OnboardingStatusResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(OnboardingStatusResponseDto), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OnboardingStatusResponseDto>> Retry(
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        var current = await _onboardingOrchestrator.GetStatusAsync(userId, cancellationToken);
+        if (current.Status != "RetryableFailure")
+        {
+            return Conflict(ToResponse(current));
+        }
+
+        var status = await _onboardingOrchestrator.RetryAsync(userId, cancellationToken);
+        return Ok(ToResponse(status));
     }
 
     [HttpGet("status")]
@@ -36,19 +57,20 @@ public sealed class OnboardingController : ControllerBase
         CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
-        var status = await _onboardingOrchestrator.GetStatusAsync(userId);
+        var status = await _onboardingOrchestrator.GetStatusAsync(userId, cancellationToken);
 
-        return Ok(new OnboardingStatusResponseDto(
+        return Ok(ToResponse(status));
+    }
+
+    private static OnboardingStatusResponseDto ToResponse(OnboardingStatusDto status)
+    {
+        return new OnboardingStatusResponseDto(
             status.Status,
             status.CatalogVersion,
             status.CanRetry,
-            status.Initialized));
+            status.Initialized);
     }
 }
-
-public sealed record OnboardingRetryResponseDto(
-    bool Success,
-    string InitializationStatus);
 
 public sealed record OnboardingStatusResponseDto(
     string Status,

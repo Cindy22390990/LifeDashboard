@@ -8,7 +8,7 @@ public sealed class UserOnboarding
     {
     }
 
-    public UserOnboarding(Guid userId, int catalogVersion)
+    public UserOnboarding(Guid userId)
     {
         if (userId == Guid.Empty)
         {
@@ -17,8 +17,8 @@ public sealed class UserOnboarding
 
         Id = Guid.NewGuid();
         UserId = userId;
+        CategoryInitializationStatus = CategoryInitializationStatus.Pending;
         UpdatedAtUtc = DateTime.UtcNow;
-        StartCategoryInitialization(catalogVersion);
     }
 
     public Guid Id { get; private set; }
@@ -32,6 +32,14 @@ public sealed class UserOnboarding
 
     public void StartCategoryInitialization(int catalogVersion)
     {
+        if (CategoryInitializationStatus is not
+            (CategoryInitializationStatus.Pending or
+             CategoryInitializationStatus.RetryableFailure))
+        {
+            throw new InvalidOperationException(
+                $"無法從目前狀態開始 Category Initialization：{CategoryInitializationStatus}。");
+        }
+
         ValidateCatalogVersion(catalogVersion);
 
         var now = DateTime.UtcNow;
@@ -45,6 +53,12 @@ public sealed class UserOnboarding
 
     public void MarkCategoryInitializationFailed()
     {
+        if (CategoryInitializationStatus != CategoryInitializationStatus.InProgress)
+        {
+            throw new InvalidOperationException(
+                $"無法從目前狀態記錄 Category Initialization 失敗：{CategoryInitializationStatus}。");
+        }
+
         if (CategoryCatalogVersion is null)
         {
             throw new InvalidOperationException(
@@ -60,6 +74,12 @@ public sealed class UserOnboarding
 
     public void CompleteCategoryInitialization()
     {
+        if (CategoryInitializationStatus != CategoryInitializationStatus.InProgress)
+        {
+            throw new InvalidOperationException(
+                $"無法從目前狀態完成 Category Initialization：{CategoryInitializationStatus}。");
+        }
+
         if (CategoryCatalogVersion is null)
         {
             throw new InvalidOperationException(

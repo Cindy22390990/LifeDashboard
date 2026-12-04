@@ -15,6 +15,7 @@ using LifeDashboard.Application.Features.V4.Services;
 using LifeDashboard.Application.CategoryTemplates;
 using LifeDashboard.Application.CategoryInitialization;
 using LifeDashboard.Application.Onboarding;
+using LifeDashboard.Application.Registration;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -111,6 +112,7 @@ namespace LifeDashboard.Api
             builder.Services.AddScoped<ITokenGenerator,JwtTokenGenerator>();
             // Authentication Service
             builder.Services.AddScoped<IAuthService, AuthService>();
+            builder.Services.AddScoped<IRegisterUserWorkflow, RegisterUserWorkflow>();
             // 加入 Swagger 文件產生器。
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(options =>

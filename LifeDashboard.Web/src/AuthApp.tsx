@@ -1,6 +1,7 @@
 import {
   BrowserRouter,
   Navigate,
+  Outlet,
   Route,
   Routes,
 } from 'react-router-dom';
@@ -26,6 +27,7 @@ import LoginPage from './presentation/pages/LoginPage';
 import MonthlyReportPage from './presentation/pages/MonthlyReportPage';
 import RegisterPage from './presentation/pages/RegisterPage';
 import RequireAuth from './presentation/RequireAuth';
+import { RequireCategoryInitialization } from './presentation/guards/RequireCategoryInitialization';
 import { DashboardShell } from './presentation/layouts/DashboardShell';
 import { useAuthenticatedOnboardingBootstrap } from './application/bootstrap/useAuthenticatedOnboardingBootstrap';
 
@@ -61,48 +63,56 @@ export default function AuthApp() {
         <Route path="/login" element={<LoginRoute />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
-          <Route element={<DashboardShell />}>
-            <Route
-              path="/dashboard"
-              element={<DashboardV3Page dataSource={apiDashboardDataSource} />}
-            />
-            <Route
-              path="/dashboard-v4/transactions"
-              element={<DashboardV4TransactionsPage />}
-            />
-            <Route path="/dashboard-v4/accounts" element={<AccountsPage />} />
-            <Route
-              path="/dashboard-v4/accounts/:accountId"
-              element={<AccountDetailPage />}
-            />
-            <Route path="/dashboard-v4/goals" element={<GoalsPage />} />
-          </Route>
           <Route
-            path="/dashboard-v3"
-            element={<Navigate to="/dashboard" replace />}
-          />
-          <Route path="/dashboard-v4" element={<Navigate to="/dashboard-v4/home" replace />} />
-          <Route path="/dashboard-v4/home" element={<HomePage />} />
-          <Route path="/dashboard-v4/reports" element={<ReportsPage />} />
-          <Route path="/dashboard-v4/budget" element={<BudgetPage />} />
-          <Route path="/dashboard-v4/recurring" element={<RecurringExpensesPage />} />
-          <Route path="/dashboard-v4/categories" element={<CategoriesPage />} />
-          <Route path="/dashboard-v4/settings" element={<SettingsPage />} />
-          <Route path="/dashboard-v4/plan" element={<PlanPage />} />
-          <Route path="/dashboard-v4/me" element={<MePage />} />
-          <Route
-            path="/transactions"
-            element={<Navigate to="/dashboard-v4/transactions" replace />}
-          />
-          <Route element={<Dashboard />}>
-            <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="/responsibilities" element={<FixedCommitmentPage />} />
+            element={
+              <RequireCategoryInitialization>
+                <Outlet />
+              </RequireCategoryInitialization>
+            }
+          >
+            <Route element={<DashboardShell />}>
+              <Route
+                path="/dashboard"
+                element={<DashboardV3Page dataSource={apiDashboardDataSource} />}
+              />
+              <Route
+                path="/dashboard-v4/transactions"
+                element={<DashboardV4TransactionsPage />}
+              />
+              <Route path="/dashboard-v4/accounts" element={<AccountsPage />} />
+              <Route
+                path="/dashboard-v4/accounts/:accountId"
+                element={<AccountDetailPage />}
+              />
+              <Route path="/dashboard-v4/goals" element={<GoalsPage />} />
+            </Route>
             <Route
-              path="/goals"
-              element={<Navigate to="/dashboard-v4/goals" replace />}
+              path="/dashboard-v3"
+              element={<Navigate to="/dashboard" replace />}
             />
-            <Route path="/stats" element={<MonthlyReportPage />} />
-            <Route path="/accounts" element={<AccountPage />} />
+            <Route path="/dashboard-v4" element={<Navigate to="/dashboard-v4/home" replace />} />
+            <Route path="/dashboard-v4/home" element={<HomePage />} />
+            <Route path="/dashboard-v4/reports" element={<ReportsPage />} />
+            <Route path="/dashboard-v4/budget" element={<BudgetPage />} />
+            <Route path="/dashboard-v4/recurring" element={<RecurringExpensesPage />} />
+            <Route path="/dashboard-v4/categories" element={<CategoriesPage />} />
+            <Route path="/dashboard-v4/settings" element={<SettingsPage />} />
+            <Route path="/dashboard-v4/plan" element={<PlanPage />} />
+            <Route path="/dashboard-v4/me" element={<MePage />} />
+            <Route
+              path="/transactions"
+              element={<Navigate to="/dashboard-v4/transactions" replace />}
+            />
+            <Route element={<Dashboard />}>
+              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route path="/responsibilities" element={<FixedCommitmentPage />} />
+              <Route
+                path="/goals"
+                element={<Navigate to="/dashboard-v4/goals" replace />}
+              />
+              <Route path="/stats" element={<MonthlyReportPage />} />
+              <Route path="/accounts" element={<AccountPage />} />
+            </Route>
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

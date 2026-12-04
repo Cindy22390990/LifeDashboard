@@ -20,6 +20,7 @@ interface OnboardingState {
   error: string | null;
   reset: () => void;
   loadStatus: () => Promise<void>;
+  initializePending: () => Promise<void>;
   retryInitialization: () => Promise<void>;
 }
 
@@ -82,6 +83,35 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
     }
   },
 
+  initializePending: async () => {
+    if (get().status !== 'Pending') {
+      return;
+    }
+
+    set({ isLoading: true, error: null });
+    try {
+      const response = await OnboardingApi.initialize();
+      applyStatus(set, response);
+    } catch (error) {
+      set({
+        isLoading: false,
+        error: getErrorMessage(error),
+      });
+
+      try {
+        const latestStatus = await OnboardingApi.getStatus();
+        applyStatus(set, latestStatus);
+      } catch (statusError) {
+        set({
+          isLoading: false,
+          error: getErrorMessage(statusError),
+        });
+      }
+
+      throw error;
+    }
+  },
+
   retryInitialization: async () => {
     if (!get().canRetry) {
       return;
@@ -89,13 +119,24 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
 
     set({ isLoading: true, error: null });
     try {
-      await OnboardingApi.retry();
-      await get().loadStatus();
+      const response = await OnboardingApi.retry();
+      applyStatus(set, response);
     } catch (error) {
       set({
         isLoading: false,
         error: getErrorMessage(error),
       });
+
+      try {
+        const latestStatus = await OnboardingApi.getStatus();
+        applyStatus(set, latestStatus);
+      } catch (statusError) {
+        set({
+          isLoading: false,
+          error: getErrorMessage(statusError),
+        });
+      }
+
       throw error;
     }
   },

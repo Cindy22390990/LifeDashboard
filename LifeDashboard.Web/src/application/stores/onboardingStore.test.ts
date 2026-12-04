@@ -5,6 +5,7 @@ import { useOnboardingStore } from './onboardingStore';
 vi.mock('../../infrastructure/api/onboardingApi', () => ({
   OnboardingApi: {
     getStatus: vi.fn(),
+    initialize: vi.fn(),
     retry: vi.fn(),
   },
 }));
@@ -54,7 +55,7 @@ describe('onboardingStore', () => {
     expect(useOnboardingStore.getState().canRetry).toBe(true);
   });
 
-  it('retry success reloads status', async () => {
+  it('retry success applies the returned status', async () => {
     useOnboardingStore.setState({
       status: 'RetryableFailure',
       initialized: false,
@@ -63,10 +64,6 @@ describe('onboardingStore', () => {
       error: null,
     });
     mockedOnboardingApi.retry.mockResolvedValue({
-      success: true,
-      initializationStatus: 'Completed',
-    });
-    mockedOnboardingApi.getStatus.mockResolvedValue({
       status: 'Completed',
       catalogVersion: 1,
       initialized: true,
@@ -76,10 +73,78 @@ describe('onboardingStore', () => {
     await useOnboardingStore.getState().retryInitialization();
 
     expect(mockedOnboardingApi.retry).toHaveBeenCalledTimes(1);
-    expect(mockedOnboardingApi.getStatus).toHaveBeenCalledTimes(1);
+    expect(mockedOnboardingApi.getStatus).not.toHaveBeenCalled();
     expect(useOnboardingStore.getState()).toMatchObject({
       status: 'Completed',
       initialized: true,
+      canRetry: false,
+      isLoading: false,
+      error: null,
+    });
+  });
+
+  it('Pending initialization posts to initialize and applies returned status', async () => {
+    useOnboardingStore.setState({
+      status: 'Pending',
+      initialized: false,
+      canRetry: false,
+      isLoading: false,
+      error: null,
+    });
+    mockedOnboardingApi.initialize.mockResolvedValue({
+      status: 'Completed',
+      catalogVersion: 1,
+      initialized: true,
+      canRetry: false,
+    });
+
+    await useOnboardingStore.getState().initializePending();
+
+    expect(mockedOnboardingApi.initialize).toHaveBeenCalledTimes(1);
+    expect(useOnboardingStore.getState()).toMatchObject({
+      status: 'Completed',
+      initialized: true,
+      isLoading: false,
+      error: null,
+    });
+  });
+
+  it('initializePending does not post for a non-Pending status', async () => {
+    useOnboardingStore.setState({
+      status: 'InProgress',
+      initialized: false,
+      canRetry: false,
+      isLoading: false,
+      error: null,
+    });
+
+    await useOnboardingStore.getState().initializePending();
+
+    expect(mockedOnboardingApi.initialize).not.toHaveBeenCalled();
+  });
+
+  it('retry failure reloads the actual server status', async () => {
+    useOnboardingStore.setState({
+      status: 'RetryableFailure',
+      initialized: false,
+      canRetry: true,
+      isLoading: false,
+      error: null,
+    });
+    mockedOnboardingApi.retry.mockRejectedValue(new Error('conflict'));
+    mockedOnboardingApi.getStatus.mockResolvedValue({
+      status: 'InProgress',
+      catalogVersion: 1,
+      initialized: false,
+      canRetry: false,
+    });
+
+    await expect(
+      useOnboardingStore.getState().retryInitialization(),
+    ).rejects.toThrow('conflict');
+
+    expect(useOnboardingStore.getState()).toMatchObject({
+      status: 'InProgress',
       canRetry: false,
       isLoading: false,
       error: null,
