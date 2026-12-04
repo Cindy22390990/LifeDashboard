@@ -5,7 +5,10 @@ import type { DashboardV4HomeDto } from '../dashboard-v4/dto/homeDto';
 import type { MeAssetsDto } from '../dashboard-v4/dto/meAssetsDto';
 import type { AccountsReadDto } from '../dashboard-v4/dto/accountsReadDto';
 import type { CategoryReadItemDto } from '../dashboard-v4/dto/categoriesReadDto';
-import type { CreateCategoryRequestDto } from '../dashboard-v4/dto/categoryMutationDto';
+import type {
+  CreateCategoryRequestDto,
+  UpdateCategoryRequestDto,
+} from '../dashboard-v4/dto/categoryMutationDto';
 import type {
   AccountMutationResponseDto,
   CreateAccountRequestDto,
@@ -67,6 +70,12 @@ export const dashboardV4Client: DashboardV4Client = {
     request(() =>
       http.post<CategoryReadItemDto>('/categories', body),
     ),
+
+  updateCategory: (id: string, body: UpdateCategoryRequestDto) =>
+    request(() => http.put<void>(`/categories/${id}`, body)),
+
+  deleteCategory: (id: string) =>
+    request(() => http.delete<void>(`/categories/${id}`)),
 
   createTransaction: (body: CreateTransactionRequest) =>
     request(() => http.post<TransactionItemDto>('/transactions', body)),

@@ -4,6 +4,10 @@ namespace LifeDashboard.Application.Repositories.Interfaces;
 
 public interface IUserPreferenceRepository
 {
+    Task<bool> IsDefaultCategoryAsync(
+        Guid categoryId,
+        CancellationToken cancellationToken = default);
+
     Task<UserPreference?> GetByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken);

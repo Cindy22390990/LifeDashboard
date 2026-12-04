@@ -1,3 +1,4 @@
+using LifeDashboard.Application.Exceptions;
 using LifeDashboard.Application.Models.DTOs;
 using LifeDashboard.Application.Repositories.Interfaces;
 using LifeDashboard.Application.Services.Interfaces;
@@ -8,10 +9,14 @@ namespace LifeDashboard.Application.Services;
 public class CategoryService : ICategoryService
 {
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IUserPreferenceRepository _userPreferenceRepository;
 
-    public CategoryService(ICategoryRepository categoryRepository)
+    public CategoryService(
+        ICategoryRepository categoryRepository,
+        IUserPreferenceRepository userPreferenceRepository)
     {
         _categoryRepository = categoryRepository;
+        _userPreferenceRepository = userPreferenceRepository;
     }
 
     public async Task<IEnumerable<CategoryDto>> GetAllAsync(Guid userId)
@@ -46,9 +51,27 @@ public class CategoryService : ICategoryService
         await _categoryRepository.SaveChangesAsync();
     }
 
-    public async Task DeleteAsync(Guid id, Guid userId)
+    public async Task DeleteAsync(
+        Guid id,
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         var category = await GetOwnedCategoryAsync(id, userId);
+
+        if (await _categoryRepository.IsUsedByTransactionsAsync(id, cancellationToken))
+        {
+            throw new CategoryDeletionConflictException(
+                "分類已被交易使用，無法刪除。");
+        }
+
+        if (await _userPreferenceRepository.IsDefaultCategoryAsync(
+                id,
+                cancellationToken))
+        {
+            throw new CategoryDeletionConflictException(
+                "此分類是預設分類，無法刪除。");
+        }
+
         await _categoryRepository.RemoveAsync(category);
         await _categoryRepository.SaveChangesAsync();
     }

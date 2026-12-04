@@ -4,9 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ApiError } from '../../../../api/dashboardV4/apiError';
+import { ApiError } from '../../../../api/dashboardV4/apiError';
 import type { V4CategoryReadViewModel } from '../../../../mappers/dashboardV4';
-import { CategoryService } from '../../../../infrastructure/api/CategoryService';
 import { CategoriesPage } from './CategoriesPage';
 
 Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
@@ -17,6 +16,18 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
 const mocks = vi.hoisted(() => ({
   categories: [] as V4CategoryReadViewModel[],
   createMutation: {
+    error: undefined as ApiError | undefined,
+    isPending: false,
+    mutate: vi.fn(),
+    reset: vi.fn(),
+  },
+  updateMutation: {
+    error: undefined as ApiError | undefined,
+    isPending: false,
+    mutate: vi.fn(),
+    reset: vi.fn(),
+  },
+  deleteMutation: {
     error: undefined as ApiError | undefined,
     isPending: false,
     mutate: vi.fn(),
@@ -40,7 +51,15 @@ vi.mock('../../../../hooks/dashboardV4/useCreateCategoryMutation', () => ({
   useCreateCategoryMutation: () => mocks.createMutation,
 }));
 
-describe('CategoriesPage category creation', () => {
+vi.mock('../../../../hooks/dashboardV4/useUpdateCategoryMutation', () => ({
+  useUpdateCategoryMutation: () => mocks.updateMutation,
+}));
+
+vi.mock('../../../../hooks/dashboardV4/useDeleteCategoryMutation', () => ({
+  useDeleteCategoryMutation: () => mocks.deleteMutation,
+}));
+
+describe('CategoriesPage category mutations', () => {
   let container: HTMLDivElement;
   let root: Root;
   let queryClient: QueryClient;
@@ -51,7 +70,14 @@ describe('CategoriesPage category creation', () => {
     mocks.createMutation.isPending = false;
     mocks.createMutation.mutate.mockReset();
     mocks.createMutation.reset.mockReset();
-    vi.spyOn(CategoryService, 'update').mockResolvedValue();
+    mocks.updateMutation.error = undefined;
+    mocks.updateMutation.isPending = false;
+    mocks.updateMutation.mutate.mockReset();
+    mocks.updateMutation.reset.mockReset();
+    mocks.deleteMutation.error = undefined;
+    mocks.deleteMutation.isPending = false;
+    mocks.deleteMutation.mutate.mockReset();
+    mocks.deleteMutation.reset.mockReset();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -160,13 +186,110 @@ describe('CategoriesPage category creation', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(CategoryService.update).toHaveBeenCalledWith('category-id', {
-      name: 'Dining updated',
+    expect(mocks.updateMutation.mutate).toHaveBeenCalledWith(
+      {
+        id: 'category-id',
+        request: {
+          name: 'Dining updated',
+          icon: '🍱',
+          bucketType: 1,
+          supportsExpense: true,
+          supportsIncome: false,
+        },
+      },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    const mutationOptions = mocks.updateMutation.mutate.mock.calls[0]?.[1];
+    await act(async () => {
+      await mutationOptions?.onSuccess?.();
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(mocks.createMutation.mutate).not.toHaveBeenCalled();
+  });
+
+  it('opens a delete confirmation dialog without using the native confirm', async () => {
+    mocks.categories = [{
+      id: 'category-id',
+      name: 'Dining',
       icon: '🍱',
       bucketType: 1,
+      bucketTypeName: 'Living',
       supportsExpense: true,
       supportsIncome: false,
+    }];
+    const nativeConfirm = vi.spyOn(window, 'confirm');
+    await renderPage();
+
+    act(() => getButton('刪除').click());
+
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(dialog?.textContent).toContain('確定要刪除「Dining」嗎？');
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    expect(mocks.deleteMutation.mutate).not.toHaveBeenCalled();
+
+    act(() => getButton('取消').click());
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('deletes only after confirmation and refreshes the displayed list on success', async () => {
+    mocks.categories = [{
+      id: 'category-id',
+      name: 'Dining',
+      icon: '🍱',
+      bucketType: 1,
+      bucketTypeName: 'Living',
+      supportsExpense: true,
+      supportsIncome: false,
+    }];
+    await renderPage();
+
+    act(() => getButton('刪除').click());
+    act(() => getButton('確認刪除').click());
+
+    expect(mocks.deleteMutation.mutate).toHaveBeenCalledWith(
+      'category-id',
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    expect(container.textContent).toContain('Dining');
+
+    const mutationOptions = mocks.deleteMutation.mutate.mock.calls[0]?.[1];
+    await act(async () => {
+      mocks.categories = [];
+      await mutationOptions?.onSuccess?.();
     });
-    expect(mocks.createMutation.mutate).not.toHaveBeenCalled();
+
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.textContent).not.toContain('Dining');
+    expect(container.textContent).toContain('目前沒有分類。');
+  });
+
+  it('shows delete errors and disables confirmation while deleting', async () => {
+    mocks.categories = [{
+      id: 'category-id',
+      name: 'Dining',
+      icon: '🍱',
+      bucketType: 1,
+      bucketTypeName: 'Living',
+      supportsExpense: true,
+      supportsIncome: false,
+    }];
+    mocks.deleteMutation.error = new ApiError({
+      status: 409,
+      type: 'category-delete-conflict',
+      title: 'Category cannot be deleted',
+      detail: '此分類已被交易使用，無法刪除。',
+    });
+    mocks.deleteMutation.isPending = true;
+    await renderPage();
+
+    act(() => getButton('刪除').click());
+
+    expect(container.querySelector('[role="alert"]')?.textContent)
+      .toBe('此分類已被交易使用，無法刪除。');
+    expect(container.querySelector('[role="status"]')?.textContent)
+      .toBe('正在刪除分類…');
+    expect(getButton('取消').disabled).toBe(true);
+    expect(getButton('刪除中…').disabled).toBe(true);
   });
 });

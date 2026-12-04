@@ -7,3 +7,5 @@ export interface CreateCategoryRequestDto {
   supportsExpense: boolean;
   supportsIncome: boolean;
 }
+
+export type UpdateCategoryRequestDto = CreateCategoryRequestDto;

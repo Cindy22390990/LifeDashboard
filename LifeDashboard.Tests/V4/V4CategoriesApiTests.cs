@@ -7,7 +7,11 @@ using LifeDashboard.Domain.Entities;
 using LifeDashboard.Domain.Enums;
 using LifeDashboard.Infrastructure.Data;
 using LifeDashboard.Tests.Helpers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using TransactionEntity = LifeDashboard.Domain.Entities.Transaction;
 
 namespace LifeDashboard.Tests.V4;
 
@@ -248,5 +252,187 @@ public sealed class V4CategoriesApiTests
         var updatedCategory = Assert.Single(result);
         Assert.True(updatedCategory.SupportsExpense);
         Assert.True(updatedCategory.SupportsIncome);
+    }
+
+    [Fact]
+    public async Task DeleteCategory_ShouldReturnNoContent_WhenCategoryIsUnusedAndNotDefault()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoryDelete", "test-hash");
+        var category = new Category(
+            user.Id,
+            "Unused",
+            "U",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
+
+        await PersistAsync(factory, user, category);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.DeleteAsync($"/api/categories/{category.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        var verifyDb = verifyScope.ServiceProvider
+            .GetRequiredService<LifeDashboardDbContext>();
+        Assert.False(await verifyDb.Categories.AnyAsync(item => item.Id == category.Id));
+    }
+
+    [Fact]
+    public async Task DeleteCategory_ShouldReturnNotFound_WhenCategoryDoesNotExist()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoryDeleteMissing", "test-hash");
+        await PersistAsync(factory, user);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.DeleteAsync(
+            $"/api/categories/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteCategory_ShouldReturnNotFound_WhenCategoryBelongsToAnotherUser()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var owner = new User("V4CategoryDeleteOwner", "test-hash");
+        var otherUser = new User("V4CategoryDeleteOther", "test-hash");
+        var category = new Category(
+            owner.Id,
+            "Other user's category",
+            "O",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
+        await PersistAsync(factory, owner, otherUser, category);
+
+        using var client = CreateAuthenticatedClient(factory, otherUser.Id);
+        using var response = await client.DeleteAsync($"/api/categories/{category.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteCategory_ShouldReturnConflict_WhenCategoryIsUsedByTransaction()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoryDeleteUsed", "test-hash");
+        var category = new Category(
+            user.Id,
+            "Used",
+            "U",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
+        var account = new Account(
+            user.Id,
+            "Cash",
+            AccountType.Cashflow,
+            100m);
+        var transaction = new TransactionEntity(
+            user.Id,
+            account.Id,
+            10m,
+            TransactionType.Expense,
+            "Category reference",
+            new DateOnly(2026, 12, 4))
+        {
+            CategoryId = category.Id
+        };
+        await PersistAsync(factory, user, category, account, transaction);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.DeleteAsync($"/api/categories/{category.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
+        Assert.Contains("交易", problem.Detail ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task DeleteCategory_ShouldReturnConflict_WhenSoftDeletedTransactionUsesCategory()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoryDeleteSoftDeleted", "test-hash");
+        var category = new Category(
+            user.Id,
+            "Soft deleted reference",
+            "S",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
+        var account = new Account(
+            user.Id,
+            "Cash",
+            AccountType.Cashflow,
+            100m);
+        var transaction = new TransactionEntity(
+            user.Id,
+            account.Id,
+            10m,
+            TransactionType.Expense,
+            "Soft-deleted category reference",
+            new DateOnly(2026, 12, 4))
+        {
+            CategoryId = category.Id
+        };
+        transaction.MarkAsDeleted("Test soft delete");
+        await PersistAsync(factory, user, category, account, transaction);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.DeleteAsync($"/api/categories/{category.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
+    }
+
+    [Fact]
+    public async Task DeleteCategory_ShouldReturnConflict_WhenCategoryIsDefault()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoryDeleteDefault", "test-hash");
+        var category = new Category(
+            user.Id,
+            "Default",
+            "D",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
+        var preference = new UserPreference(
+            user.Id,
+            defaultCategoryId: category.Id);
+        await PersistAsync(factory, user, category, preference);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.DeleteAsync($"/api/categories/{category.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
+        Assert.Contains("預設", problem.Detail ?? string.Empty);
+    }
+
+    private static async Task PersistAsync(
+        CustomWebApplicationFactory factory,
+        params object[] entities)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+        db.AddRange(entities);
+        await db.SaveChangesAsync();
     }
 }

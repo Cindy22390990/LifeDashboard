@@ -1,14 +1,13 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { ApiError } from '../../../../api/dashboardV4/apiError';
-import { dashboardV4Keys } from '../../../../api/queryKeys';
-import { BucketType, type ICategoryPayload } from '../../../../domain/Category';
-import { CategoryService } from '../../../../infrastructure/api/CategoryService';
+import type { UpdateCategoryRequestDto } from '../../../../api/dashboard-v4/dto/categoryMutationDto';
+import { BucketType } from '../../../../domain/Category';
 import { DashboardCard } from '../../../components/dashboard-v4/common/DashboardCard';
 import { FilterChip } from '../../../components/dashboard-v4/common/FilterChip';
 import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
 import { useCreateCategoryMutation } from '../../../../hooks/dashboardV4/useCreateCategoryMutation';
 import { useCategoriesReadQuery } from '../../../../hooks/dashboardV4/useCategoriesReadQuery';
+import { useDeleteCategoryMutation } from '../../../../hooks/dashboardV4/useDeleteCategoryMutation';
+import { useUpdateCategoryMutation } from '../../../../hooks/dashboardV4/useUpdateCategoryMutation';
 import type { V4CategoryReadViewModel } from '../../../../mappers/dashboardV4';
 import './CategoriesPage.css';
 
@@ -25,11 +24,6 @@ interface CategoryDraft {
 type CategoryDialogState =
   | { mode: 'create'; draft: CategoryDraft }
   | { mode: 'edit'; id: string; draft: CategoryDraft };
-
-interface UpdateCategoryVariables {
-  id: string;
-  payload: ICategoryPayload;
-}
 
 const categoryIcons = ['🍱', '🚇', '🎁', '🎮', '💰', '🏥', '🛍️', '☕', '🏠', '•'];
 
@@ -60,22 +54,16 @@ function createCategoryDraft(category: V4CategoryReadViewModel): CategoryDraft {
 }
 
 export function CategoriesPage() {
-  const queryClient = useQueryClient();
   const categoriesQuery = useCategoriesReadQuery();
   const categories = categoriesQuery.data ?? [];
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [search, setSearch] = useState('');
   const [dialogState, setDialogState] = useState<CategoryDialogState | null>(null);
+  const [categoryToDelete, setCategoryToDelete] =
+    useState<V4CategoryReadViewModel | null>(null);
   const createCategoryMutation = useCreateCategoryMutation();
-  const updateCategoryMutation = useMutation<void, ApiError, UpdateCategoryVariables>({
-    mutationFn: ({ id, payload }) => CategoryService.update(id, payload),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: dashboardV4Keys.categories.all(),
-      });
-      setDialogState(null);
-    },
-  });
+  const deleteCategoryMutation = useDeleteCategoryMutation();
+  const updateCategoryMutation = useUpdateCategoryMutation();
   const errorMessage =
     categoriesQuery.error?.detail ||
     '無法載入分類資料，請稍後再試。';
@@ -117,6 +105,23 @@ export function CategoriesPage() {
       draft: createCategoryDraft(category),
     });
   };
+  const openDeleteConfirmation = (category: V4CategoryReadViewModel) => {
+    deleteCategoryMutation.reset();
+    setCategoryToDelete(category);
+  };
+  const closeDeleteConfirmation = () => {
+    setCategoryToDelete(null);
+    deleteCategoryMutation.reset();
+  };
+  const confirmDelete = () => {
+    if (!categoryToDelete) {
+      return;
+    }
+
+    deleteCategoryMutation.mutate(categoryToDelete.id, {
+      onSuccess: () => setCategoryToDelete(null),
+    });
+  };
   const updateDraft = (updatedDraft: CategoryDraft) => {
     if (dialogState?.mode === 'create') {
       createCategoryMutation.reset();
@@ -129,7 +134,7 @@ export function CategoriesPage() {
     );
   };
   const saveDraft = (categoryDraft: CategoryDraft) => {
-    const payload: ICategoryPayload = {
+    const payload: UpdateCategoryRequestDto = {
       name: categoryDraft.name,
       icon: categoryDraft.icon,
       bucketType: categoryDraft.bucketType,
@@ -144,7 +149,9 @@ export function CategoriesPage() {
     } else if (dialogState?.mode === 'edit') {
       updateCategoryMutation.mutate({
         id: dialogState.id,
-        payload,
+        request: payload,
+      }, {
+        onSuccess: () => setDialogState(null),
       });
     }
   };
@@ -225,13 +232,23 @@ export function CategoriesPage() {
                     <span aria-hidden="true">{category.icon}</span>
                     {category.name}
                   </strong>
-                  <button
-                    className="categories-page__secondary-button"
-                    onClick={() => openEditDialog(category)}
-                    type="button"
-                  >
-                    編輯
-                  </button>
+                  <div className="categories-page__item-actions">
+                    <button
+                      className="categories-page__secondary-button"
+                      onClick={() => openEditDialog(category)}
+                      type="button"
+                    >
+                      編輯
+                    </button>
+                    <button
+                      aria-label={`刪除${category.name}`}
+                      className="categories-page__danger-button"
+                      onClick={() => openDeleteConfirmation(category)}
+                      type="button"
+                    >
+                      刪除
+                    </button>
+                  </div>
                 </div>
                 <p>
                   支援類型：<span>{getSupportedTransactionTypes(category)}</span>
@@ -263,6 +280,15 @@ export function CategoriesPage() {
               ? createCategoryMutation.error?.detail ?? null
               : updateCategoryMutation.error?.detail ?? null
           }
+        />
+      )}
+      {categoryToDelete && (
+        <CategoryDeleteDialog
+          categoryName={categoryToDelete.name}
+          error={deleteCategoryMutation.error?.detail ?? null}
+          isDeleting={deleteCategoryMutation.isPending}
+          onCancel={closeDeleteConfirmation}
+          onConfirm={confirmDelete}
         />
       )}
     </main>
@@ -499,6 +525,109 @@ function CategoryDialog({
               : mode === 'create'
                 ? '建立分類'
                 : '儲存變更'}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface CategoryDeleteDialogProps {
+  categoryName: string;
+  error: string | null;
+  isDeleting: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+function CategoryDeleteDialog({
+  categoryName,
+  error,
+  isDeleting,
+  onCancel,
+  onConfirm,
+}: CategoryDeleteDialogProps) {
+  return (
+    <div
+      className="categories-dialog-backdrop"
+      onClick={() => {
+        if (!isDeleting) {
+          onCancel();
+        }
+      }}
+      role="presentation"
+    >
+      <section
+        aria-describedby="category-delete-dialog-description"
+        aria-labelledby="category-delete-dialog-title"
+        aria-modal="true"
+        className="categories-dialog"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            if (!isDeleting) {
+              onCancel();
+            }
+            return;
+          }
+
+          if (event.key === 'Tab') {
+            const focusableElements = event.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not(:disabled)',
+            );
+            const firstElement = focusableElements.item(0);
+            const lastElement = focusableElements.item(focusableElements.length - 1);
+
+            if (
+              event.shiftKey
+              && document.activeElement === firstElement
+              && lastElement
+            ) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (
+              !event.shiftKey
+              && document.activeElement === lastElement
+              && firstElement
+            ) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+        }}
+        role="dialog"
+      >
+        <div className="categories-dialog__heading">
+          <h2 id="category-delete-dialog-title">刪除分類</h2>
+        </div>
+        <p id="category-delete-dialog-description">
+          確定要刪除「{categoryName}」嗎？此操作無法復原。
+        </p>
+        {error && (
+          <p className="categories-page__notice" role="alert">
+            {error}
+          </p>
+        )}
+        {isDeleting && (
+          <p role="status">正在刪除分類…</p>
+        )}
+        <div className="categories-dialog__actions">
+          <button
+            autoFocus
+            className="categories-page__secondary-button"
+            disabled={isDeleting}
+            onClick={onCancel}
+            type="button"
+          >
+            取消
+          </button>
+          <button
+            className="categories-page__danger-button"
+            disabled={isDeleting}
+            onClick={onConfirm}
+            type="button"
+          >
+            {isDeleting ? '刪除中…' : '確認刪除'}
           </button>
         </div>
       </section>
