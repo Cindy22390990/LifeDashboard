@@ -2,11 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ApiError } from '../../../../api/dashboardV4/apiError';
 import { dashboardV4Keys } from '../../../../api/queryKeys';
-import type { BucketType, ICategoryPayload } from '../../../../domain/Category';
+import { BucketType, type ICategoryPayload } from '../../../../domain/Category';
 import { CategoryService } from '../../../../infrastructure/api/CategoryService';
 import { DashboardCard } from '../../../components/dashboard-v4/common/DashboardCard';
 import { FilterChip } from '../../../components/dashboard-v4/common/FilterChip';
 import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
+import { useCreateCategoryMutation } from '../../../../hooks/dashboardV4/useCreateCategoryMutation';
 import { useCategoriesReadQuery } from '../../../../hooks/dashboardV4/useCategoriesReadQuery';
 import type { V4CategoryReadViewModel } from '../../../../mappers/dashboardV4';
 import './CategoriesPage.css';
@@ -14,7 +15,6 @@ import './CategoriesPage.css';
 type CategoryFilter = 'all' | 'expense' | 'income';
 
 interface CategoryDraft {
-  id: string;
   name: string;
   icon: string;
   bucketType: BucketType;
@@ -22,12 +22,24 @@ interface CategoryDraft {
   supportsIncome: boolean;
 }
 
+type CategoryDialogState =
+  | { mode: 'create'; draft: CategoryDraft }
+  | { mode: 'edit'; id: string; draft: CategoryDraft };
+
 interface UpdateCategoryVariables {
   id: string;
   payload: ICategoryPayload;
 }
 
 const categoryIcons = ['🍱', '🚇', '🎁', '🎮', '💰', '🏥', '🛍️', '☕', '🏠', '•'];
+
+const bucketTypeOptions: Array<{ value: BucketType; label: string }> = [
+  { value: BucketType.Living, label: '生活' },
+  { value: BucketType.Entertainment, label: '娛樂' },
+  { value: BucketType.Savings, label: '儲蓄' },
+  { value: BucketType.Investment, label: '投資' },
+  { value: BucketType.Responsibility, label: '責任支出' },
+];
 
 const bucketTypeLabels: Record<string, string> = {
   Living: '生活',
@@ -39,7 +51,6 @@ const bucketTypeLabels: Record<string, string> = {
 
 function createCategoryDraft(category: V4CategoryReadViewModel): CategoryDraft {
   return {
-    id: category.id,
     name: category.name,
     icon: category.icon,
     bucketType: category.bucketType,
@@ -54,14 +65,15 @@ export function CategoriesPage() {
   const categories = categoriesQuery.data ?? [];
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [search, setSearch] = useState('');
-  const [draft, setDraft] = useState<CategoryDraft | null>(null);
+  const [dialogState, setDialogState] = useState<CategoryDialogState | null>(null);
+  const createCategoryMutation = useCreateCategoryMutation();
   const updateCategoryMutation = useMutation<void, ApiError, UpdateCategoryVariables>({
     mutationFn: ({ id, payload }) => CategoryService.update(id, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: dashboardV4Keys.categories.all(),
       });
-      setDraft(null);
+      setDialogState(null);
     },
   });
   const errorMessage =
@@ -78,12 +90,43 @@ export function CategoriesPage() {
     return matchesSearch && matchesType;
   });
   const closeDialog = () => {
-    setDraft(null);
+    setDialogState(null);
+    createCategoryMutation.reset();
     updateCategoryMutation.reset();
   };
-  const updateDraft = (updatedDraft: CategoryDraft) => {
+  const openCreateDialog = () => {
+    createCategoryMutation.reset();
     updateCategoryMutation.reset();
-    setDraft(updatedDraft);
+    setDialogState({
+      mode: 'create',
+      draft: {
+        name: '',
+        icon: categoryIcons[0],
+        bucketType: BucketType.Living,
+        supportsExpense: true,
+        supportsIncome: false,
+      },
+    });
+  };
+  const openEditDialog = (category: V4CategoryReadViewModel) => {
+    createCategoryMutation.reset();
+    updateCategoryMutation.reset();
+    setDialogState({
+      mode: 'edit',
+      id: category.id,
+      draft: createCategoryDraft(category),
+    });
+  };
+  const updateDraft = (updatedDraft: CategoryDraft) => {
+    if (dialogState?.mode === 'create') {
+      createCategoryMutation.reset();
+    } else {
+      updateCategoryMutation.reset();
+    }
+
+    setDialogState((current) =>
+      current ? { ...current, draft: updatedDraft } : current,
+    );
   };
   const saveDraft = (categoryDraft: CategoryDraft) => {
     const payload: ICategoryPayload = {
@@ -94,10 +137,16 @@ export function CategoriesPage() {
       supportsIncome: categoryDraft.supportsIncome,
     };
 
-    updateCategoryMutation.mutate({
-      id: categoryDraft.id,
-      payload,
-    });
+    if (dialogState?.mode === 'create') {
+      createCategoryMutation.mutate(payload, {
+        onSuccess: () => setDialogState(null),
+      });
+    } else if (dialogState?.mode === 'edit') {
+      updateCategoryMutation.mutate({
+        id: dialogState.id,
+        payload,
+      });
+    }
   };
 
   return (
@@ -108,6 +157,13 @@ export function CategoriesPage() {
       />
       <div className="categories-page__toolbar">
         <p>選擇分類以編輯名稱、圖示與支援類型。</p>
+        <button
+          className="categories-page__primary-button"
+          onClick={openCreateDialog}
+          type="button"
+        >
+          新增分類
+        </button>
       </div>
       <DashboardCard id="category-filters" title="篩選分類">
         <div aria-label="分類類型篩選" className="filter-chip-list" role="group">
@@ -171,10 +227,7 @@ export function CategoriesPage() {
                   </strong>
                   <button
                     className="categories-page__secondary-button"
-                    onClick={() => {
-                      updateCategoryMutation.reset();
-                      setDraft(createCategoryDraft(category));
-                    }}
+                    onClick={() => openEditDialog(category)}
                     type="button"
                   >
                     編輯
@@ -193,14 +246,23 @@ export function CategoriesPage() {
           </ul>
         )}
       </DashboardCard>
-      {draft && (
+      {dialogState && (
         <CategoryDialog
-          draft={draft}
-          isSaving={updateCategoryMutation.isPending}
+          draft={dialogState.draft}
+          isSaving={
+            dialogState.mode === 'create'
+              ? createCategoryMutation.isPending
+              : updateCategoryMutation.isPending
+          }
+          mode={dialogState.mode}
           onClose={closeDialog}
           onDraftChange={updateDraft}
           onSave={saveDraft}
-          saveError={updateCategoryMutation.error?.detail ?? null}
+          saveError={
+            dialogState.mode === 'create'
+              ? createCategoryMutation.error?.detail ?? null
+              : updateCategoryMutation.error?.detail ?? null
+          }
         />
       )}
     </main>
@@ -224,6 +286,7 @@ function getSupportedTransactionTypes(category: V4CategoryReadViewModel): string
 }
 
 interface CategoryDialogProps {
+  mode: 'create' | 'edit';
   draft: CategoryDraft;
   isSaving: boolean;
   onClose: () => void;
@@ -233,6 +296,7 @@ interface CategoryDialogProps {
 }
 
 function CategoryDialog({
+  mode,
   draft,
   isSaving,
   onClose,
@@ -271,7 +335,7 @@ function CategoryDialog({
       role="presentation"
     >
       <section
-        aria-describedby="category-dialog-note"
+        aria-describedby={mode === 'edit' ? 'category-dialog-note' : undefined}
         aria-labelledby="category-dialog-title"
         aria-modal="true"
         className="categories-dialog"
@@ -312,7 +376,7 @@ function CategoryDialog({
       >
         <div className="categories-dialog__heading">
           <h2 id="category-dialog-title">
-            編輯分類
+            {mode === 'create' ? '新增分類' : '編輯分類'}
           </h2>
           <button
             aria-label="關閉分類視窗"
@@ -351,6 +415,29 @@ function CategoryDialog({
             value={draft.name}
           />
         </label>
+        {mode === 'create' && (
+          <label className="categories-dialog__field">
+            <span>預算分類</span>
+            <select
+              disabled={isSaving}
+              onChange={(event) => {
+                const selectedOption = bucketTypeOptions.find(
+                  (option) => String(option.value) === event.target.value,
+                );
+                if (selectedOption) {
+                  updateDraft({ ...draft, bucketType: selectedOption.value });
+                }
+              }}
+              value={draft.bucketType}
+            >
+              {bucketTypeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <fieldset className="categories-dialog__types">
           <legend>可使用的交易類型</legend>
           <label>
@@ -387,9 +474,11 @@ function CategoryDialog({
             {saveError}
           </p>
         )}
-        <p className="categories-page__notice" id="category-dialog-note" role="status">
-          儲存時會保留此分類既有的預算分類設定。
-        </p>
+        {mode === 'edit' && (
+          <p className="categories-page__notice" id="category-dialog-note" role="status">
+            儲存時會保留此分類既有的預算分類設定。
+          </p>
+        )}
         <div className="categories-dialog__actions">
           <button
             className="categories-page__secondary-button"
@@ -405,7 +494,11 @@ function CategoryDialog({
             onClick={handleSave}
             type="button"
           >
-            {isSaving ? '儲存中…' : '儲存變更'}
+            {isSaving
+              ? '儲存中…'
+              : mode === 'create'
+                ? '建立分類'
+                : '儲存變更'}
           </button>
         </div>
       </section>

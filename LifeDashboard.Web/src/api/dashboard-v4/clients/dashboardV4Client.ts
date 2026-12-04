@@ -9,6 +9,7 @@ import type {
 import type { MeAssetsDto } from '../dto/meAssetsDto';
 import type { AccountsReadDto } from '../dto/accountsReadDto';
 import type { CategoryReadItemDto } from '../dto/categoriesReadDto';
+import type { CreateCategoryRequestDto } from '../dto/categoryMutationDto';
 import type {
   AccountMutationResponseDto,
   CreateAccountRequestDto,
@@ -31,6 +32,9 @@ export interface DashboardV4Client {
     request: UpdateAccountRequestDto,
   ) => Promise<void>;
   getCategories: () => Promise<CategoryReadItemDto[]>;
+  createCategory: (
+    request: CreateCategoryRequestDto,
+  ) => Promise<CategoryReadItemDto>;
   createTransaction: (
     request: CreateTransactionRequest,
   ) => Promise<TransactionItemDto>;
