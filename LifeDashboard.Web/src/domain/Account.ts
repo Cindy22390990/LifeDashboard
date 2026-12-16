@@ -1,3 +1,5 @@
+import type { AccountIconKey } from './accountIcons';
+
 // 定義帳戶的屬性列舉 (對應後端的 AccountType)
 export const AccountType = {
   Cashflow: 1,  // 日常現金流
@@ -22,10 +24,12 @@ export interface ICreateAccountPayload {
   type: AccountType;
   initialBalance: number;
   allowNegativeBalance: boolean;
+  iconKey?: AccountIconKey | null;
 }
 
 export interface IUpdateAccountPayload {
   name: string;
   type: AccountType;
   allowNegativeBalance: boolean;
+  iconKey?: AccountIconKey | null;
 }

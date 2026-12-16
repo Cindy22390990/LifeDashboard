@@ -16,6 +16,10 @@ interface AccountTypeSectionProps {
   onAddAccount: (accountType: AccountViewModelType) => void;
   onEditAccount: (account: AccountViewModel) => void;
   onViewAccount: (account: AccountViewModel) => void;
+  onDeactivateAccount: (account: AccountViewModel) => void;
+  defaultExpenseAccountId: string | null;
+  isSettingDefaultExpenseAccount: boolean;
+  onSetDefaultExpenseAccount?: (account: AccountViewModel) => void;
   isLoading?: boolean;
 }
 
@@ -28,6 +32,10 @@ export function AccountTypeSection({
   onAddAccount,
   onEditAccount,
   onViewAccount,
+  onDeactivateAccount,
+  defaultExpenseAccountId,
+  isSettingDefaultExpenseAccount,
+  onSetDefaultExpenseAccount,
   isLoading = false,
 }: AccountTypeSectionProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
@@ -57,8 +65,15 @@ export function AccountTypeSection({
             <AccountItem
               key={account.id}
               account={account}
+              isDefaultExpenseAccount={
+                account.accountType === 'cashflow'
+                && account.id === defaultExpenseAccountId
+              }
+              isSettingDefaultExpenseAccount={isSettingDefaultExpenseAccount}
+              onSetDefaultExpenseAccount={onSetDefaultExpenseAccount}
               onEdit={onEditAccount}
               onViewDetails={onViewAccount}
+              onDeactivate={onDeactivateAccount}
             />
           ))}
         </div>

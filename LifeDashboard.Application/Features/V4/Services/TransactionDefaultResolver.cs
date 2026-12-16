@@ -49,7 +49,8 @@ public sealed class TransactionDefaultResolver : ITransactionDefaultResolver
             userId,
             cancellationToken);
 
-        var defaultAccount = preference?.DefaultExpenseAccountId.HasValue == true
+        var defaultAccount = transactionType == TransactionType.Expense
+            && preference?.DefaultExpenseAccountId.HasValue == true
             ? accounts.FirstOrDefault(account =>
                 account.Id == preference.DefaultExpenseAccountId.Value)
             : null;

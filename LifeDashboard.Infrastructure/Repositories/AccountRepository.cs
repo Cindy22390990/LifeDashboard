@@ -17,46 +17,55 @@ namespace LifeDashboard.Infrastructure.Repositories;
     }
 
     public async Task<IEnumerable<Account>> GetAllAsync(
-    Guid userId)
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         return await _context.Accounts
             .Where(a => a.UserId == userId && !a.IsDeleted)
             .OrderByDescending(a => a.CreatedAtUtc)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Account?> GetByIdAsync(
-    Guid id,
-    Guid userId)
+        Guid id,
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         return await _context.Accounts
             .FirstOrDefaultAsync(
                 a =>
                 a.Id == id &&
-                a.UserId == userId);
+                a.UserId == userId,
+                cancellationToken);
     }
 
-    public async Task AddAsync(Account account)
+    public async Task AddAsync(
+        Account account,
+        CancellationToken cancellationToken = default)
     {
-        await _context.Accounts.AddAsync(account);
+        await _context.Accounts.AddAsync(account, cancellationToken);
     }
 
-    public async Task UpdateAsync(Account account)
+    public async Task UpdateAsync(
+        Account account,
+        CancellationToken cancellationToken = default)
     {
         _context.Accounts.Update(account);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteAsync(
         Guid id,
-        Guid userId)
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         var account =
             await _context.Accounts
             .FirstOrDefaultAsync(
                 a =>
                 a.Id == id &&
-                a.UserId == userId);
+                a.UserId == userId,
+                cancellationToken);
 
 
         if(account == null)
@@ -69,11 +78,12 @@ namespace LifeDashboard.Infrastructure.Repositories;
         account.MarkAsDeleted();
 
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task SaveChangesAsync()
+    public async Task SaveChangesAsync(
+        CancellationToken cancellationToken = default)
     {
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

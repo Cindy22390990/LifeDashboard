@@ -20,5 +20,6 @@ export function mapV4CategoriesRead(
     bucketTypeName: bucketTypeNames[category.bucketType] ?? 'Unknown',
     supportsExpense: category.supportsExpense,
     supportsIncome: category.supportsIncome,
+    usageCount: category.usageCount,
   }));
 }

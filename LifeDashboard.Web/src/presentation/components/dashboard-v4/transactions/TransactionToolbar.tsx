@@ -15,6 +15,7 @@ interface TransactionToolbarProps {
   onQueryChange: (value: string) => void;
   onAccountChange: (value: string) => void;
   onFilterChange: (value: TransactionFilter) => void;
+  onMonthChange: (value: string) => void;
   onPreviousMonth: () => void;
   onNextMonth: () => void;
 }
@@ -27,6 +28,7 @@ export function TransactionToolbar({
   onQueryChange,
   onAccountChange,
   onFilterChange,
+  onMonthChange,
   onPreviousMonth,
   onNextMonth,
 }: TransactionToolbarProps) {
@@ -90,14 +92,19 @@ export function TransactionToolbar({
           </select>
         </label>
 
-        <button
-          className="transactions-toolbar__calendar"
-          disabled
-          title="月曆功能尚未提供"
-          type="button"
-        >
-          📅 月曆
-        </button>
+        <label className="transactions-toolbar__calendar">
+          <span aria-hidden="true">📅 月曆</span>
+          <input
+            aria-label="選擇交易月份"
+            onChange={(event) => {
+              if (event.currentTarget.value) {
+                onMonthChange(event.currentTarget.value);
+              }
+            }}
+            type="month"
+            value={filter.selectedMonth}
+          />
+        </label>
       </div>
     </section>
   );

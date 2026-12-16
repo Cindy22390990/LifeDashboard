@@ -13,4 +13,5 @@ export interface CategoryReadItemDto {
   supportsExpense: boolean;
   supportsIncome: boolean;
   createdAt: string;
+  usageCount: number;
 }

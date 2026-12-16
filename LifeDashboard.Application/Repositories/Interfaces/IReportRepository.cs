@@ -13,4 +13,9 @@ public interface IReportRepository
         Guid userId,
         DateOnly startDate,
         DateOnly? endDateExclusive);
+
+    Task<List<DailyExpenseDto>> GetDailyExpenseBreakdownAsync(
+        Guid userId,
+        DateOnly startDate,
+        DateOnly? endDateExclusive);
 }

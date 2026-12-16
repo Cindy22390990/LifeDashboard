@@ -4,9 +4,14 @@ import { TransactionDateGroup } from './TransactionDateGroup';
 interface TransactionListProps {
   groups: TransactionDateGroupViewModel[];
   empty: boolean;
+  onDelete?: (transaction: TransactionDateGroupViewModel['transactions'][number]) => void;
 }
 
-export function TransactionList({ groups, empty }: TransactionListProps) {
+export function TransactionList({
+  groups,
+  empty,
+  onDelete,
+}: TransactionListProps) {
   if (empty) {
     return (
       <section className="transaction-list-empty" role="status">
@@ -22,6 +27,7 @@ export function TransactionList({ groups, empty }: TransactionListProps) {
         <TransactionDateGroup
           key={group.date}
           group={group}
+          onDelete={onDelete}
         />
       ))}
     </section>

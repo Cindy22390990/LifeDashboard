@@ -78,9 +78,6 @@ export function mapV4TransactionList(
   dto: TransactionListResponseDto,
 ): V4TransactionListViewModel {
   return {
-    totalCount: dto.totalCount,
-    page: dto.page,
-    pageSize: dto.pageSize,
     totalIncome: dto.totalIncome,
     totalExpense: dto.totalExpense,
     items: (dto.items ?? []).map(mapV4Transaction),

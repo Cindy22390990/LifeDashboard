@@ -18,8 +18,10 @@
 
 .accounts-page__create-button,
 .account-empty-state button,
+.account-item__default-button,
 .account-item__details-button,
 .account-item__edit-button,
+.account-item__deactivate-button,
 .account-form-modal__actions button,
 .account-form-modal__detail-state button {
   min-height: 40px;
@@ -48,6 +50,7 @@
 
 .account-summary-cards article,
 .account-read-error,
+.accounts-preference-error,
 .account-type-section {
   border: 1px solid var(--color-border-subtle);
   border-radius: 16px;
@@ -88,6 +91,29 @@
   color: inherit;
 }
 
+.accounts-preference-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--color-danger);
+}
+
+.accounts-preference-error p {
+  margin: 0;
+  color: inherit;
+}
+
+.accounts-preference-error button {
+  min-height: 36px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
 .account-read-error button {
   min-height: 36px;
   border: 1px solid var(--color-border-subtle);
@@ -101,6 +127,98 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+
+.accounts-page__section-heading {
+  margin: 20px 0 12px;
+  font-size: 18px;
+}
+
+.accounts-page__disabled-toggle {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+  color: var(--color-text-primary);
+}
+
+.accounts-page__disabled-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-text-secondary);
+}
+
+.accounts-disabled {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.accounts-disabled h2,
+.accounts-disabled p {
+  margin: 0;
+}
+
+.accounts-disabled__description {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.accounts-disabled__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accounts-disabled__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.accounts-disabled__identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.accounts-disabled__identity span,
+.accounts-disabled__status,
+.accounts-disabled__empty {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.accounts-disabled__item button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.accounts-disabled__item button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.accounts-disabled__error {
+  color: var(--color-danger);
 }
 
 .account-type-section {
@@ -204,6 +322,13 @@
   font-size: 12px;
 }
 
+.account-item__default-status {
+  display: inline-block;
+  margin-top: 5px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
 .account-item__balance {
   grid-column: 3;
   grid-row: 1;
@@ -220,7 +345,9 @@
 }
 
 .account-item__edit-button,
-.account-item__details-button {
+.account-item__details-button,
+.account-item__deactivate-button,
+.account-item__default-button {
   min-height: 32px;
   padding: 4px 10px;
   font-size: 13px;
@@ -245,6 +372,10 @@
   border-radius: 18px;
   background: var(--color-surface);
   box-shadow: var(--shadow);
+}
+
+.account-deactivate-dialog > p {
+  margin: 0;
 }
 
 .account-form-modal__heading {
@@ -283,7 +414,19 @@
   font-size: 14px;
 }
 
-.account-form-modal__form input:not([type='checkbox']),
+.account-form-modal__read-only-field {
+  display: grid;
+  gap: 7px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.account-form-modal__read-only-field strong {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.account-form-modal__form input:not([type='checkbox']):not([type='radio']),
 .account-form-modal__form select {
   width: 100%;
   min-height: 42px;
@@ -293,6 +436,49 @@
   background: var(--color-surface-elevated);
   color: var(--color-text-primary);
   font: inherit;
+}
+
+.account-form-modal__icon-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-form-modal__icon-picker legend {
+  margin-bottom: 8px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.account-form-modal__icon-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.account-form-modal__icon-option {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.account-form-modal__icon-option input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-text-secondary);
+}
+
+.account-form-modal__icon-option[data-selected='true'] {
+  border-color: var(--color-text-secondary);
+  background: var(--color-surface-elevated);
 }
 
 .account-form-modal__checkbox {

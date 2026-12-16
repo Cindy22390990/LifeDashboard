@@ -4,7 +4,14 @@ import {
   type ICreateAccountPayload,
   type IUpdateAccountPayload,
 } from '../../../../domain/Account';
+import { formatSensitiveMoney } from '../../../../i18n/formatters';
+import {
+  ACCOUNT_ICON_OPTIONS,
+  resolveAccountIconKey,
+  type AccountIconKey,
+} from '../../../../domain/accountIcons';
 import { useAccountEditDetailsQuery } from '../../../../hooks/dashboardV4/useAccountEditDetailsQuery';
+import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 import type { AccountViewModel } from '../../../pages/dashboard-v4/accounts/types';
 
 interface AccountFormModalCommonProps {
@@ -47,6 +54,7 @@ function getAccountTypeValue(accountType: AccountViewModel['accountType']): Acco
 }
 
 export function AccountFormModal(props: AccountFormModalProps) {
+  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const accountDetailsQuery = useAccountEditDetailsQuery(
     props.mode === 'edit' ? props.account.id : null,
   );
@@ -60,11 +68,18 @@ export function AccountFormModal(props: AccountFormModalProps) {
   );
   const [initialBalance, setInitialBalance] = useState('0');
   const [allowNegativeBalance, setAllowNegativeBalance] = useState(false);
+  const [selectedIconKey, setSelectedIconKey] =
+    useState<AccountIconKey | null>(null);
   const [hasChangedAllowNegativeBalance, setHasChangedAllowNegativeBalance] =
     useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const isEditing = props.mode === 'edit';
+  const storedIconKey = props.mode === 'edit'
+    ? accountDetailsQuery.data?.iconKey ?? props.account.iconKey
+    : null;
+  const iconKey = selectedIconKey
+    ?? resolveAccountIconKey(storedIconKey, type);
   const currentAllowNegativeBalance =
     isEditing && !hasChangedAllowNegativeBalance
       ? accountDetailsQuery.data?.allowNegativeBalance ?? false
@@ -91,6 +106,7 @@ export function AccountFormModal(props: AccountFormModalProps) {
         type,
         initialBalance: parsedInitialBalance,
         allowNegativeBalance: currentAllowNegativeBalance,
+        iconKey,
       });
       return;
     }
@@ -100,6 +116,7 @@ export function AccountFormModal(props: AccountFormModalProps) {
       name: trimmedName,
       type,
       allowNegativeBalance: currentAllowNegativeBalance,
+      iconKey,
     });
   };
 
@@ -177,7 +194,9 @@ export function AccountFormModal(props: AccountFormModalProps) {
                   const nextType = accountTypeOptions.find(
                     (option) => String(option.value) === event.target.value,
                   );
-                  if (nextType) setType(nextType.value);
+                  if (nextType) {
+                    setType(nextType.value);
+                  }
                 }}
               >
                 {accountTypeOptions.map((option) => (
@@ -187,6 +206,42 @@ export function AccountFormModal(props: AccountFormModalProps) {
                 ))}
               </select>
             </label>
+
+            {props.mode === 'edit' && (
+              <div className="account-form-modal__read-only-field">
+                <span>目前餘額</span>
+                <strong>
+                  {formatSensitiveMoney(
+                    props.account.balance,
+                    'zh-TW',
+                    isAmountHidden,
+                  )}
+                </strong>
+              </div>
+            )}
+
+            <fieldset className="account-form-modal__icon-picker">
+              <legend>帳戶圖示</legend>
+              <div className="account-form-modal__icon-options">
+                {ACCOUNT_ICON_OPTIONS.map((option) => (
+                  <label
+                    className="account-form-modal__icon-option"
+                    data-selected={iconKey === option.key}
+                    key={option.key}
+                  >
+                    <input
+                      checked={iconKey === option.key}
+                      name="account-icon"
+                      onChange={() => setSelectedIconKey(option.key)}
+                      type="radio"
+                      value={option.key}
+                    />
+                    <span aria-hidden="true">{option.symbol}</span>
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             {!isEditing && (
               <label>

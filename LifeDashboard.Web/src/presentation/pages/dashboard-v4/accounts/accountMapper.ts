@@ -28,6 +28,7 @@ export function mapAccountApiItem(
     name: dto.name.trim() || '未命名帳戶',
     accountType: mapAccountType(dto.accountType),
     balance: dto.balance,
+    isDisabled: false,
   };
 }
 

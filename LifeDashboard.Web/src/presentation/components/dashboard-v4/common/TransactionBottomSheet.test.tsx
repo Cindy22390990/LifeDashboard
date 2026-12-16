@@ -10,7 +10,10 @@ import {
 import { useOnboardingStore } from '../../../../application/stores/onboardingStore';
 import { TransactionBottomSheet } from './TransactionBottomSheet';
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
+  configurable: true,
+  value: true,
+});
 
 const mutation = {
   isPending: false,
@@ -45,6 +48,7 @@ describe('TransactionBottomSheet initialization errors', () => {
   let root: Root;
 
   beforeEach(() => {
+    mutation.isPending = false;
     mutation.error = undefined;
     mutation.reset.mockReset();
     mutation.mutate.mockReset();
@@ -57,13 +61,33 @@ describe('TransactionBottomSheet initialization errors', () => {
     });
   });
 
-  async function renderSheet() {
+  async function renderSheet(onClose = vi.fn()) {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
     await act(async () => {
-      root.render(<TransactionBottomSheet onClose={vi.fn()} />);
+      root.render(<TransactionBottomSheet onClose={onClose} />);
     });
+    return onClose;
+  }
+
+  function setValue(element: HTMLInputElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )?.set;
+    act(() => {
+      setter?.call(element, value);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  function getButton(label: string): HTMLButtonElement {
+    const button = Array.from(container.querySelectorAll('button'))
+      .find((candidate) => candidate.textContent?.trim() === label);
+    if (!button) throw new Error(`Button not found: ${label}`);
+    return button;
   }
 
   function cleanup() {
@@ -176,6 +200,84 @@ describe('TransactionBottomSheet initialization errors', () => {
     expect(container.textContent).toContain('無法新增交易，請稍後再試');
     expect(container.textContent).not.toContain('分類初始化尚未完成');
     expect(container.textContent).not.toContain('分類初始化失敗');
+    cleanup();
+  });
+
+  it('submits a valid transaction and closes after success', async () => {
+    const onClose = vi.fn();
+    await renderSheet(onClose);
+
+    act(() => getButton('收入').click());
+    const amountInput = container.querySelector<HTMLInputElement>(
+      'input[type="number"]',
+    );
+    const dateInput = container.querySelector<HTMLInputElement>(
+      'input[type="date"]',
+    );
+    expect(amountInput).not.toBeNull();
+    expect(dateInput).not.toBeNull();
+    setValue(amountInput!, '125');
+
+    act(() => getButton('新增').click());
+
+    expect(mutation.mutate).toHaveBeenCalledWith(
+      {
+        accountId: 'account-id',
+        toAccountId: null,
+        categoryId: null,
+        amount: 125,
+        transactionType: 'Income',
+        transactionDate: dateInput!.value,
+        note: null,
+      },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    const mutationOptions = mutation.mutate.mock.calls[0]?.[1];
+    await act(async () => {
+      mutationOptions?.onSuccess?.();
+    });
+    expect(onClose).toHaveBeenCalledOnce();
+    cleanup();
+  });
+
+  it('validates amount according to the API contract before submitting', async () => {
+    await renderSheet();
+    const amountInput = container.querySelector<HTMLInputElement>(
+      'input[type="number"]',
+    );
+    expect(amountInput).not.toBeNull();
+    setValue(amountInput!, '0');
+
+    act(() => getButton('新增').click());
+
+    expect(mutation.mutate).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent)
+      .toContain('金額必須大於 0');
+    cleanup();
+  });
+
+  it('disables the form while the create mutation is pending', async () => {
+    mutation.isPending = true;
+    await renderSheet();
+
+    expect(getButton('儲存中…').disabled).toBe(true);
+    expect(getButton('取消').disabled).toBe(true);
+    expect(container.querySelector<HTMLButtonElement>(
+      'button[aria-label="關閉"]',
+    )?.disabled).toBe(true);
+    cleanup();
+  });
+
+  it('shows the detail from network ApiErrors', async () => {
+    mutation.error = new ApiError({
+      type: 'network-error',
+      title: 'Network Error',
+      detail: '伺服器目前無法連線。',
+    });
+    await renderSheet();
+
+    expect(container.querySelector('[role="alert"]')?.textContent)
+      .toContain('伺服器目前無法連線。');
     cleanup();
   });
 });

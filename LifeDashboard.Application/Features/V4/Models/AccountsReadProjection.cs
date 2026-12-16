@@ -8,4 +8,6 @@ public sealed record AccountReadProjection(
     Guid Id,
     string Name,
     LifeDashboard.Domain.Enums.AccountType AccountType,
-    decimal Balance);
+    decimal Balance,
+    bool IsDisabled,
+    string? IconKey);

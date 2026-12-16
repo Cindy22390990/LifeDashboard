@@ -6,12 +6,14 @@ import { LoadMoreBar } from '../../../components/dashboard-v4/transactions/LoadM
 import { TransactionBottomSheet } from '../../../components/dashboard-v4/common/TransactionBottomSheet';
 import { useDebouncedValue } from '../../../../hooks/useDebouncedValue';
 import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
-import { useTransactionsInfiniteQuery } from '../../../../hooks/dashboardV4/useTransactionsInfiniteQuery';
+import { useTransactionsReadQuery } from '../../../../hooks/dashboardV4/useTransactionsReadQuery';
+import { useDeleteTransactionMutation } from '../../../../hooks/dashboardV4/useDeleteTransactionMutation';
 import {
   mapTransactionDateGroups,
   mapTransactionListResponse,
 } from './transactionMapper';
 import type { TransactionFilterStateViewModel } from './types';
+import type { TransactionViewModel } from './types';
 import './TransactionsPage.css';
 
 const SEARCH_DEBOUNCE_MS = 350;
@@ -65,16 +67,20 @@ export function TransactionsPage() {
   ]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [transactionToDelete, setTransactionToDelete] =
+    useState<TransactionViewModel | null>(null);
+  const deleteMutation = useDeleteTransactionMutation();
 
   const {
     data,
     isLoading,
     isError,
+    error,
     refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useTransactionsInfiniteQuery(apiFilter);
+  } = useTransactionsReadQuery(apiFilter);
 
   const monthLabel = useMemo(() => {
     const [year, month] = filterState.selectedMonth.split('-').map(Number);
@@ -100,12 +106,20 @@ export function TransactionsPage() {
     () => (accountsQuery.data?.items ?? []).map(({ id, name }) => ({ id, name })),
     [accountsQuery.data],
   );
-  const totalPages = data?.pages[0]
-    ? Math.ceil(data.pages[0].totalCount / data.pages[0].pageSize)
-    : 0;
   const currentPage = data?.pages.length ?? 0;
 
   const hasLoaded = data !== undefined;
+  const closeDeleteConfirmation = () => {
+    if (deleteMutation.isPending) return;
+    setTransactionToDelete(null);
+    deleteMutation.reset();
+  };
+  const confirmDelete = () => {
+    if (!transactionToDelete) return;
+    deleteMutation.mutate(transactionToDelete.id, {
+      onSuccess: () => setTransactionToDelete(null),
+    });
+  };
 
   return (
     <main className="transactions-page">
@@ -130,6 +144,12 @@ export function TransactionsPage() {
           setFilterState((current) => ({
             ...current,
             type: value,
+          }));
+        }}
+        onMonthChange={(value) => {
+          setFilterState((current) => ({
+            ...current,
+            selectedMonth: value,
           }));
         }}
         onPreviousMonth={() => {
@@ -165,6 +185,9 @@ export function TransactionsPage() {
         <section className="transaction-list-empty" role="alert">
           <strong>無法載入交易紀錄</strong>
           <p>
+            {error?.detail || '請稍後重試。'}
+          </p>
+          <p>
             <button type="button" onClick={() => void refetch()}>
               重試
             </button>
@@ -177,13 +200,16 @@ export function TransactionsPage() {
           <TransactionList
             groups={transactionGroups}
             empty={transactions.length === 0}
+            onDelete={(transaction) => {
+              deleteMutation.reset();
+              setTransactionToDelete(transaction);
+            }}
           />
           <LoadMoreBar
             loadedCount={transactions.length}
             hasMore={hasNextPage}
             isLoading={isFetchingNextPage}
             currentPage={currentPage}
-            totalPages={totalPages}
             onLoadMore={() => {
               if (hasNextPage && !isFetchingNextPage) {
                 void fetchNextPage();
@@ -196,6 +222,56 @@ export function TransactionsPage() {
       {/* 條件式掛載：每次開啟都是全新的表單 state。成功後列表由 invalidate 自動重新取得。 */}
       {isCreateOpen && (
         <TransactionBottomSheet onClose={() => setIsCreateOpen(false)} />
+      )}
+      {transactionToDelete && (
+        <div
+          className="transaction-delete-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeDeleteConfirmation();
+            }
+          }}
+          role="presentation"
+        >
+          <section
+            aria-describedby="transaction-delete-description"
+            aria-labelledby="transaction-delete-title"
+            aria-modal="true"
+            className="transaction-delete-dialog"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                closeDeleteConfirmation();
+              }
+            }}
+            role="dialog"
+          >
+            <h2 id="transaction-delete-title">刪除交易</h2>
+            <p id="transaction-delete-description">
+              確定要刪除「{transactionToDelete.title}」這筆交易嗎？
+            </p>
+            {deleteMutation.error && (
+              <p className="transaction-delete-dialog__error" role="alert">
+                {deleteMutation.error.detail}
+              </p>
+            )}
+            <div className="transaction-delete-dialog__actions">
+              <button
+                disabled={deleteMutation.isPending}
+                onClick={closeDeleteConfirmation}
+                type="button"
+              >
+                取消
+              </button>
+              <button
+                disabled={deleteMutation.isPending}
+                onClick={confirmDelete}
+                type="button"
+              >
+                {deleteMutation.isPending ? '正在刪除…' : '確認刪除'}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </main>
   );

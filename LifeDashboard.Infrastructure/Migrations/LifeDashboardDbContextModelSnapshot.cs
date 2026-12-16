@@ -40,6 +40,10 @@ namespace LifeDashboard.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("IconKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<decimal>("InitialBalance")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -127,6 +131,9 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.Property<int>("CommitmentType")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DueDay")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly?>("EndMonth")
                         .HasColumnType("date");
 
@@ -186,6 +193,9 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.Property<decimal>("TargetAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly?>("TargetMonth")
+                        .HasColumnType("date");
 
                     b.Property<int>("Tier")
                         .HasColumnType("int");

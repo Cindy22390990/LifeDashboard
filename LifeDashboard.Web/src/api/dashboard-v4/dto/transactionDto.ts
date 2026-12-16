@@ -1,16 +1,18 @@
-export interface TransactionItemDto {
+export interface TransactionReadDto {
   id: string;
   note: string | null;
   amount: number;
   transactionType: 'Expense' | 'Income' | 'Transfer';
   transactionDate: string;
-  accountId?: string;
-  accountName?: string;
-  categoryId?: string;
-  categoryName?: string;
-  toAccountId?: string;
-  toAccountName?: string;
+  accountId?: string | null;
+  accountName?: string | null;
+  categoryId?: string | null;
+  categoryName?: string | null;
+  toAccountId?: string | null;
+  toAccountName?: string | null;
 }
+
+export type TransactionItemDto = TransactionReadDto;
 
 export interface TransactionListFilter {
   accountId?: string;
@@ -24,12 +26,9 @@ export interface TransactionListFilter {
 }
 
 export interface TransactionListResponseDto {
-  totalCount: number;
-  page: number;
-  pageSize: number;
   totalIncome: number;
   totalExpense: number;
-  items: TransactionItemDto[];
+  items: TransactionReadDto[];
 }
 
 export type CreateTransactionType = 'Expense' | 'Income' | 'Transfer';

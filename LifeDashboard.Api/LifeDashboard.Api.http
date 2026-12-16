@@ -9,6 +9,7 @@ Accept: application/json
 @goalId = 1
 @fromAccountId = 00000000-0000-0000-0000-000000000001
 @toAccountId = 00000000-0000-0000-0000-000000000002
+@accountId = 00000000-0000-0000-0000-000000000003
 
 ### Deposit funds into a goal
 POST {{LifeDashboard.Api_HostAddress}}/api/goals/{{goalId}}/deposit
@@ -45,3 +46,89 @@ Content-Type: application/json
   "categoryId": "replace-with-non-living-category-guid",
   "note": "完成購買"
 }
+
+### Get V4 accounts
+GET {{LifeDashboard.Api_HostAddress}}/api/accounts
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get V4 accounts including disabled accounts
+GET {{LifeDashboard.Api_HostAddress}}/api/accounts?includeDisabled=true
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get account edit details
+GET {{LifeDashboard.Api_HostAddress}}/api/accounts/{{accountId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Create an account
+POST {{LifeDashboard.Api_HostAddress}}/api/accounts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Daily account",
+  "type": 1,
+  "initialBalance": 1200.00,
+  "allowNegativeBalance": false
+}
+
+### Create an invalid account
+POST {{LifeDashboard.Api_HostAddress}}/api/accounts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "type": 1,
+  "initialBalance": 1200.00,
+  "allowNegativeBalance": false
+}
+
+### Update an account
+PUT {{LifeDashboard.Api_HostAddress}}/api/accounts/{{accountId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Updated account",
+  "type": 2,
+  "allowNegativeBalance": true
+}
+
+### Deactivate an account
+DELETE {{LifeDashboard.Api_HostAddress}}/api/accounts/{{accountId}}
+Authorization: Bearer {{token}}
+
+### Restore a disabled account
+PUT {{LifeDashboard.Api_HostAddress}}/api/accounts/{{accountId}}/restore
+Authorization: Bearer {{token}}
+
+### Get V4 preferences
+GET {{LifeDashboard.Api_HostAddress}}/api/preferences
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Set the default Expense account
+PUT {{LifeDashboard.Api_HostAddress}}/api/preferences/default-expense-account
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "defaultExpenseAccountId": "{{accountId}}"
+}
+
+### Clear the default Expense account
+PUT {{LifeDashboard.Api_HostAddress}}/api/preferences/default-expense-account
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "defaultExpenseAccountId": null
+}
+
+### Get a report for the week containing the specified date
+GET {{LifeDashboard.Api_HostAddress}}/api/reports/range?type=Week&date=2026-12-09
+Authorization: Bearer {{token}}
+Accept: application/json

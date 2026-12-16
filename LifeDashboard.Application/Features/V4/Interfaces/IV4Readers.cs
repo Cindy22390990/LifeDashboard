@@ -22,7 +22,8 @@ public interface IV4AccountsReader
 {
     Task<AccountsReadProjection> GetAccountsAsync(
         Guid userId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool includeDisabled = false);
 }
 
 public sealed record V4TransactionQuery(
@@ -52,5 +53,7 @@ public interface IV4CategoryReader
 {
     Task<IReadOnlyList<CategoryReadProjection>> GetCategoriesAsync(
         Guid userId,
+        DateOnly startDate,
+        DateOnly endDate,
         CancellationToken cancellationToken);
 }

@@ -8,4 +8,5 @@ public class MonthlyReportDto
     public decimal TotalExpense { get; set; }
     public decimal Balance { get; set; }
     public List<CategoryBreakdownDto> Categories { get; set; } = [];
+    public List<DailyExpenseDto> DailyExpenses { get; set; } = [];
 }

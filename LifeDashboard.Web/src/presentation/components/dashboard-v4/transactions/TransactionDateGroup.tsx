@@ -5,9 +5,13 @@ import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 
 interface TransactionDateGroupProps {
   group: TransactionDateGroupViewModel;
+  onDelete?: (transaction: TransactionDateGroupViewModel['transactions'][number]) => void;
 }
 
-export function TransactionDateGroup({ group }: TransactionDateGroupProps) {
+export function TransactionDateGroup({
+  group,
+  onDelete,
+}: TransactionDateGroupProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const net = group.netAmount;
 
@@ -23,7 +27,11 @@ export function TransactionDateGroup({ group }: TransactionDateGroupProps) {
       </header>
       <div className="transaction-date-group__list">
         {group.transactions.map((transaction) => (
-          <TransactionItem key={transaction.id} transaction={transaction} />
+          <TransactionItem
+            key={transaction.id}
+            onDelete={onDelete}
+            transaction={transaction}
+          />
         ))}
       </div>
     </section>

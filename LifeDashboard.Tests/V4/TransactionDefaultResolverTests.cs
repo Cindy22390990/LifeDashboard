@@ -39,6 +39,67 @@ public sealed class TransactionDefaultResolverTests
     }
 
     [Fact]
+    public async Task Income_ignores_default_expense_account_and_uses_existing_fallback()
+    {
+        var userId = Guid.NewGuid();
+        var preferred = new Account(
+            userId,
+            "Expense default",
+            AccountType.Cashflow,
+            1_000m);
+        var fallback = new Account(
+            userId,
+            "Income fallback",
+            AccountType.Cashflow,
+            500m);
+        var preference = new UserPreference(userId, preferred.Id);
+        var accountRepository = new Mock<IAccountRepository>();
+        accountRepository
+            .Setup(repository => repository.GetAllAsync(userId))
+            .ReturnsAsync(new[] { preferred, fallback });
+        var categoryRepository = new Mock<ICategoryRepository>();
+        var transactionRepository = new Mock<ITransactionRepository>();
+        transactionRepository
+            .Setup(repository => repository.GetMostUsedExpenseAccountIdAsync(
+                userId,
+                It.IsAny<DateOnly>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(fallback.Id);
+        transactionRepository
+            .Setup(repository => repository.GetRecentCategoryIdAsync(
+                userId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid?)null);
+        transactionRepository
+            .Setup(repository => repository.GetMostUsedCategoryIdAsync(
+                userId,
+                It.IsAny<DateOnly>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid?)null);
+        var preferenceRepository = new Mock<IUserPreferenceRepository>();
+        preferenceRepository
+            .Setup(repository => repository.GetByUserIdAsync(
+                userId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(preference);
+        var sut = new TransactionDefaultResolver(
+            accountRepository.Object,
+            categoryRepository.Object,
+            transactionRepository.Object,
+            preferenceRepository.Object);
+
+        var result = await sut.ResolveAsync(
+            userId,
+            100m,
+            null,
+            TransactionType.Income,
+            new DateOnly(2026, 11, 25),
+            CancellationToken.None);
+
+        Assert.Equal(fallback.Id, result.AccountId);
+    }
+
+    [Fact]
     public async Task Non_cashflow_preference_falls_back_to_cashflow_account()
     {
         var userId = Guid.NewGuid();

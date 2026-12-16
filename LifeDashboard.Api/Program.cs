@@ -89,6 +89,8 @@ namespace LifeDashboard.Api
             builder.Services.AddScoped<ITransactionService, TransactionService>();
             builder.Services.AddScoped<IReportRepository, ReportRepository>();
             builder.Services.AddScoped<IReportService, ReportService>();
+            builder.Services.AddScoped<IAccountBalanceTrendRepository, AccountBalanceTrendRepository>();
+            builder.Services.AddScoped<IAccountBalanceTrendService, AccountBalanceTrendService>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IUserPreferenceRepository, UserPreferenceRepository>();
             builder.Services.AddScoped<IV4HomeReader, V4HomeReader>();

@@ -92,6 +92,7 @@ public sealed class GoalDepositService : IGoalDepositService
             GoalType = goal.GoalType,
             Status = goal.Status,
             Note = goal.Note,
+            TargetMonth = goal.TargetMonth,
             CompletedDate = goal.CompletedDate
         };
     }

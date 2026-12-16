@@ -24,6 +24,33 @@ public interface IV4AccountsService
 {
     Task<AccountsReadDto> GetAccountsAsync(
         Guid userId,
+        CancellationToken cancellationToken,
+        bool includeDisabled = false);
+
+    Task<AccountMutationResponseDto> GetAccountByIdAsync(
+        Guid id,
+        Guid userId,
+        CancellationToken cancellationToken);
+
+    Task<AccountMutationResponseDto> CreateAccountAsync(
+        Guid userId,
+        CreateAccountRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task UpdateAccountAsync(
+        Guid id,
+        Guid userId,
+        UpdateAccountRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task DeleteAccountAsync(
+        Guid id,
+        Guid userId,
+        CancellationToken cancellationToken);
+
+    Task RestoreAccountAsync(
+        Guid id,
+        Guid userId,
         CancellationToken cancellationToken);
 }
 
@@ -64,10 +91,24 @@ public interface IV4TransactionService
 
 public interface IUserPreferenceService
 {
+    Task<UserPreferenceReadDto> GetAsync(
+        Guid userId,
+        CancellationToken cancellationToken);
+
     Task SaveAsync(
         Guid userId,
         Guid? defaultExpenseAccountId,
         Guid? defaultCategoryId,
+        CancellationToken cancellationToken);
+
+    Task<UserPreferenceReadDto> SetDefaultExpenseAccountAsync(
+        Guid userId,
+        Guid? defaultExpenseAccountId,
+        CancellationToken cancellationToken);
+
+    Task ClearDefaultExpenseAccountIfMatchesAsync(
+        Guid userId,
+        Guid accountId,
         CancellationToken cancellationToken);
 }
 

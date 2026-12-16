@@ -1,5 +1,10 @@
 import axios from 'axios';
 import { useEffect, useMemo, useState } from 'react';
+import type {
+  GoalPurchaseRequestDto,
+  UpdateGoalRequestDto,
+} from '../../../../api/dashboard-v4/dto/goalsMutationDto';
+import type { GoalReadDto } from '../../../../api/dashboard-v4/dto/goalsReadDto';
 import type { IAccount } from '../../../../domain/Account';
 import {
   GoalStatus,
@@ -9,10 +14,23 @@ import {
   type IGoalDepositRequest,
   type IGoalPayload,
 } from '../../../../domain/Goal';
-import { useGoalStore } from '../../../../application/stores/goalStore';
 import { AccountRepository } from '../../../../infrastructure/api/AccountRepository';
+import { useCreateGoalMutation } from '../../../../hooks/dashboardV4/useCreateGoalMutation';
+import { useDeleteGoalMutation } from '../../../../hooks/dashboardV4/useDeleteGoalMutation';
+import { useDepositGoalMutation } from '../../../../hooks/dashboardV4/useDepositGoalMutation';
+import { usePurchaseGoalMutation } from '../../../../hooks/dashboardV4/usePurchaseGoalMutation';
+import { useUpdateGoalMutation } from '../../../../hooks/dashboardV4/useUpdateGoalMutation';
+import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
+import { useCategoriesReadQuery } from '../../../../hooks/dashboardV4/useCategoriesReadQuery';
+import { useGoalsReadQuery } from '../../../../hooks/dashboardV4/useGoalsReadQuery';
 import GoalDepositModal from '../../../components/GoalDepositModal';
 import { GoalCreateModal } from '../../../components/dashboard-v4/goals/GoalCreateModal';
+import { GoalEditModal } from '../../../components/dashboard-v4/goals/GoalEditModal';
+import { GoalPurchaseModal } from '../../../components/dashboard-v4/goals/GoalPurchaseModal';
+import type {
+  V4AccountsReadViewModel,
+  V4CategoryReadViewModel,
+} from '../../../../mappers/dashboardV4';
 import './GoalsPage.css';
 
 const goalTiers = [
@@ -21,11 +39,24 @@ const goalTiers = [
   { value: GoalTier.Tier3_Dream, label: '夢想目標' },
 ] as const;
 
+const EMPTY_GOALS: GoalReadDto[] = [];
+const EMPTY_ACCOUNTS: V4AccountsReadViewModel['items'] = [];
+const EMPTY_CATEGORIES: V4CategoryReadViewModel[] = [];
+
 function formatAmount(amount: number): string {
   return `$${amount.toLocaleString('zh-TW', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function formatTargetMonth(targetMonth?: string | null): string | null {
+  if (!targetMonth) {
+    return null;
+  }
+
+  const [year, month] = targetMonth.split('-');
+  return year && month ? `${year}/${month}` : null;
 }
 
 function getProgress(goal: IGoal): number {
@@ -73,29 +104,28 @@ function getAccountErrorMessage(error: unknown): string {
 }
 
 export function GoalsPage() {
-  const goals = useGoalStore((state) => state.goals);
-  const isLoading = useGoalStore((state) => state.isLoading);
-  const error = useGoalStore((state) => state.error);
-  const fetchGoals = useGoalStore((state) => state.fetchGoals);
-  const addGoal = useGoalStore((state) => state.addGoal);
-  const depositGoal = useGoalStore((state) => state.depositGoal);
+  const createGoalMutation = useCreateGoalMutation();
+  const deleteGoalMutation = useDeleteGoalMutation();
+  const depositGoalMutation = useDepositGoalMutation();
+  const purchaseGoalMutation = usePurchaseGoalMutation();
+  const updateGoalMutation = useUpdateGoalMutation();
+  const purchaseAccountsQuery = useAccountsReadQuery();
+  const purchaseCategoriesQuery = useCategoriesReadQuery();
+  const goalsQuery = useGoalsReadQuery();
+  const goals = goalsQuery.data ?? EMPTY_GOALS;
+  const isLoading = goalsQuery.isLoading;
+  const pageError = goalsQuery.error?.detail ?? null;
   const [accounts, setAccounts] = useState<IAccount[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [accountsError, setAccountsError] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<IGoal | null>(null);
+  const [selectedPurchaseGoal, setSelectedPurchaseGoal] = useState<IGoal | null>(null);
+  const [goalToDelete, setGoalToDelete] = useState<GoalReadDto | null>(null);
+  const [goalToEdit, setGoalToEdit] = useState<GoalReadDto | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    void fetchGoals().catch(() => {
-      // The store records the error rendered on this page.
-    });
-  }, [fetchGoals]);
 
   useEffect(() => {
     let isCurrent = true;
-    setAccountsLoading(true);
-    setAccountsError(null);
 
     AccountRepository.getAll()
       .then((result) => {
@@ -133,14 +163,20 @@ export function GoalsPage() {
     : 0;
 
   const handleCreateGoal = async (payload: IGoalPayload) => {
-    setIsSubmitting(true);
+    createGoalMutation.mutate(payload, {
+      onSuccess: () => setIsCreateOpen(false),
+    });
+  };
+
+  const refreshAccounts = async () => {
+    setAccountsLoading(true);
+    setAccountsError(null);
     try {
-      await addGoal(payload);
-      setIsCreateOpen(false);
-    } catch {
-      // The store records the error and the dialog displays it.
+      setAccounts(await AccountRepository.getAll());
+    } catch (loadError: unknown) {
+      setAccountsError(getAccountErrorMessage(loadError));
     } finally {
-      setIsSubmitting(false);
+      setAccountsLoading(false);
     }
   };
 
@@ -149,15 +185,56 @@ export function GoalsPage() {
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      await depositGoal(selectedGoal.id, request);
-      setSelectedGoal(null);
-    } catch {
-      // The store records the error and the dialog displays it.
-    } finally {
-      setIsSubmitting(false);
+    depositGoalMutation.mutate(
+      { id: selectedGoal.id, request },
+      {
+        onSuccess: () => {
+          setSelectedGoal(null);
+          void refreshAccounts();
+        },
+      },
+    );
+  };
+
+  const handlePurchase = async (
+    request: GoalPurchaseRequestDto,
+  ) => {
+    if (!selectedPurchaseGoal) {
+      return;
     }
+
+    purchaseGoalMutation.mutate(
+      { id: selectedPurchaseGoal.id, request },
+      {
+        onSuccess: () => setSelectedPurchaseGoal(null),
+      },
+    );
+  };
+
+  const handleUpdateGoal = async (request: UpdateGoalRequestDto) => {
+    if (!goalToEdit) {
+      return;
+    }
+
+    updateGoalMutation.mutate(
+      { id: goalToEdit.id, request },
+      { onSuccess: () => setGoalToEdit(null) },
+    );
+  };
+
+  const closeDeleteConfirmation = () => {
+    deleteGoalMutation.reset();
+    setGoalToDelete(null);
+  };
+
+  const handleDeleteGoal = () => {
+    if (!goalToDelete) {
+      return;
+    }
+
+    deleteGoalMutation.mutate(goalToDelete.id, {
+      onSuccess: () => setGoalToDelete(null),
+    });
   };
 
   return (
@@ -167,8 +244,9 @@ export function GoalsPage() {
         <p>追蹤目標進度與累積金額。</p>
       </div>
 
-      {error && !isCreateOpen && !selectedGoal && (
-        <p className="goals-page__error" role="alert">{error}</p>
+      {pageError && !isCreateOpen && !selectedGoal && !selectedPurchaseGoal
+        && !goalToDelete && !goalToEdit && (
+        <p className="goals-page__error" role="alert">{pageError}</p>
       )}
       {accountsError && (
         <p className="goals-page__error" role="alert">{accountsError}</p>
@@ -196,7 +274,10 @@ export function GoalsPage() {
         <h2>目標清單</h2>
         <button
           className="goals-page__create-button"
-          onClick={() => setIsCreateOpen(true)}
+          onClick={() => {
+            createGoalMutation.reset();
+            setIsCreateOpen(true);
+          }}
           type="button"
         >
           ＋ 新增目標
@@ -213,6 +294,7 @@ export function GoalsPage() {
             const progress = getProgress(goal);
             const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
             const isCompleted = goal.status === GoalStatus.Completed;
+            const targetMonth = formatTargetMonth(goal.targetMonth);
 
             return (
               <article className="goals-page__goal" key={goal.id}>
@@ -220,6 +302,7 @@ export function GoalsPage() {
                   <div>
                     <h3>{goal.name}</h3>
                     <p>{getGoalTierName(goal.tier)} · {getGoalTypeName(goal.goalType)}</p>
+                    {targetMonth && <p>目標 {targetMonth}</p>}
                   </div>
                   <span className={isCompleted
                     ? 'goals-page__status goals-page__status--completed'
@@ -243,10 +326,45 @@ export function GoalsPage() {
                   {goal.status === GoalStatus.Active && (
                     <button
                       disabled={accountsLoading || Boolean(accountsError) || accounts.length < 2}
-                      onClick={() => setSelectedGoal(goal)}
+                      onClick={() => {
+                        depositGoalMutation.reset();
+                        setSelectedGoal(goal);
+                      }}
                       type="button"
                     >
                       ＋ 投入資金
+                    </button>
+                  )}
+                  {goal.goalType === GoalType.Purchase
+                    && goal.status === GoalStatus.Active && (
+                      <button
+                        onClick={() => {
+                          purchaseGoalMutation.reset();
+                          setSelectedPurchaseGoal(goal);
+                        }}
+                        type="button"
+                      >
+                        完成購買
+                      </button>
+                    )}
+                  <button
+                    onClick={() => {
+                      updateGoalMutation.reset();
+                      setGoalToEdit(goal);
+                    }}
+                    type="button"
+                  >
+                    編輯
+                  </button>
+                  {goal.status === GoalStatus.Active && (
+                    <button
+                      onClick={() => {
+                        deleteGoalMutation.reset();
+                        setGoalToDelete(goal);
+                      }}
+                      type="button"
+                    >
+                      Delete
                     </button>
                   )}
                 </div>
@@ -259,18 +377,106 @@ export function GoalsPage() {
       {selectedGoal && (
         <GoalDepositModal
           accounts={accounts}
-          error={error}
+          error={depositGoalMutation.error?.detail ?? pageError}
           goal={selectedGoal}
-          isSubmitting={isSubmitting}
-          onClose={() => setSelectedGoal(null)}
+          isSubmitting={depositGoalMutation.isPending}
+          onClose={() => {
+            depositGoalMutation.reset();
+            setSelectedGoal(null);
+          }}
           onSubmit={handleDeposit}
+        />
+      )}
+      {selectedPurchaseGoal && (
+        <GoalPurchaseModal
+          accounts={purchaseAccountsQuery.data?.items ?? EMPTY_ACCOUNTS}
+          categories={purchaseCategoriesQuery.data ?? EMPTY_CATEGORIES}
+          error={
+            purchaseGoalMutation.error?.detail
+            ?? purchaseAccountsQuery.error?.detail
+            ?? purchaseCategoriesQuery.error?.detail
+            ?? null
+          }
+          goal={selectedPurchaseGoal}
+          isOpen
+          isSubmitting={purchaseGoalMutation.isPending}
+          onClose={() => {
+            purchaseGoalMutation.reset();
+            setSelectedPurchaseGoal(null);
+          }}
+          onSubmit={handlePurchase}
+        />
+      )}
+      {goalToDelete && (
+        <div
+          className="goals-page__modal-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !deleteGoalMutation.isPending) {
+              closeDeleteConfirmation();
+            }
+          }}
+          role="presentation"
+        >
+          <section
+            aria-describedby="goal-delete-description"
+            aria-labelledby="goal-delete-title"
+            aria-modal="true"
+            className="goals-page__modal"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !deleteGoalMutation.isPending) {
+                closeDeleteConfirmation();
+              }
+            }}
+            role="dialog"
+          >
+            <div className="goals-page__modal-heading">
+              <h2 id="goal-delete-title">Delete Goal?</h2>
+            </div>
+            <p id="goal-delete-description">This action cannot be undone.</p>
+            {deleteGoalMutation.error && (
+              <p className="goals-page__error" role="alert">
+                {deleteGoalMutation.error.detail}
+              </p>
+            )}
+            <div className="goals-page__modal-actions">
+              <button
+                disabled={deleteGoalMutation.isPending}
+                onClick={closeDeleteConfirmation}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                disabled={deleteGoalMutation.isPending}
+                onClick={handleDeleteGoal}
+                type="button"
+              >
+                {deleteGoalMutation.isPending ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {goalToEdit && (
+        <GoalEditModal
+          error={updateGoalMutation.error?.detail ?? pageError}
+          goal={goalToEdit}
+          isSubmitting={updateGoalMutation.isPending}
+          onClose={() => {
+            updateGoalMutation.reset();
+            setGoalToEdit(null);
+          }}
+          onSubmit={handleUpdateGoal}
         />
       )}
       {isCreateOpen && (
         <GoalCreateModal
-          error={error}
-          isSubmitting={isSubmitting}
-          onClose={() => setIsCreateOpen(false)}
+          error={createGoalMutation.error?.detail ?? pageError}
+          isSubmitting={createGoalMutation.isPending}
+          onClose={() => {
+            createGoalMutation.reset();
+            setIsCreateOpen(false);
+          }}
           onSubmit={handleCreateGoal}
         />
       )}

@@ -21,7 +21,7 @@ const mockedQuickCreate =
 const request: QuickCreateTransactionRequest = {
   amount: 100,
   note: null,
-  transactionType: 'Expense',
+  transactionType: 1,
 };
 
 describe('quickCreateTransactionMutation category initialization guard', () => {
