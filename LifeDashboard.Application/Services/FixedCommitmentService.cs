@@ -2,6 +2,7 @@ using LifeDashboard.Application.Models.DTOs;
 using LifeDashboard.Application.Repositories.Interfaces;
 using LifeDashboard.Application.Services.Interfaces;
 using LifeDashboard.Domain.Entities;
+using System.Globalization;
 
 namespace LifeDashboard.Application.Services;
 
@@ -20,6 +21,31 @@ public class FixedCommitmentService : IFixedCommitmentService
         return commitments.Select(ToDto);
     }
 
+    public async Task<FixedCommitmentSummaryDto> GetSummaryAsync(
+        Guid userId,
+        DateOnly month)
+    {
+        var commitments = await _fixedCommitmentRepository.GetActiveForPayrollPeriodAsync(
+            userId,
+            month);
+        var items = commitments
+            .Select(commitment => new FixedCommitmentSummaryItemDto
+            {
+                Id = commitment.Id,
+                Name = commitment.Name,
+                Amount = commitment.MonthlyAmount,
+                DueDay = commitment.DueDay
+            })
+            .ToArray();
+
+        return new FixedCommitmentSummaryDto
+        {
+            Month = month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+            TotalAmount = items.Sum(item => item.Amount),
+            Items = items
+        };
+    }
+
     public async Task<FixedCommitmentDto> CreateAsync(
         Guid userId,
         CreateFixedCommitmentDto dto)
@@ -30,7 +56,8 @@ public class FixedCommitmentService : IFixedCommitmentService
             dto.MonthlyAmount,
             dto.CommitmentType,
             dto.StartMonth,
-            dto.EndMonth);
+            dto.EndMonth,
+            dto.DueDay);
 
         await _fixedCommitmentRepository.AddAsync(commitment);
         await _fixedCommitmentRepository.SaveChangesAsync();
@@ -48,7 +75,8 @@ public class FixedCommitmentService : IFixedCommitmentService
             dto.MonthlyAmount,
             dto.CommitmentType,
             dto.StartMonth,
-            dto.EndMonth);
+            dto.EndMonth,
+            dto.DueDayWasSpecified ? dto.DueDay : commitment.DueDay);
 
         await _fixedCommitmentRepository.SaveChangesAsync();
     }
@@ -75,7 +103,8 @@ public class FixedCommitmentService : IFixedCommitmentService
             MonthlyAmount = commitment.MonthlyAmount,
             CommitmentType = commitment.CommitmentType,
             StartMonth = commitment.StartMonth,
-            EndMonth = commitment.EndMonth
+            EndMonth = commitment.EndMonth,
+            DueDay = commitment.DueDay
         };
     }
 }

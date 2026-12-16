@@ -1,3 +1,5 @@
+import type { AccountIconKey } from '../../domain/accountIcons';
+
 export type V4TransactionType =
   | 'income'
   | 'expense'
@@ -42,9 +44,6 @@ export interface V4HomeViewModel {
 }
 
 export interface V4TransactionListViewModel {
-  totalCount: number;
-  page: number;
-  pageSize: number;
   totalIncome: number;
   totalExpense: number;
   items: V4TransactionItemViewModel[];
@@ -65,6 +64,8 @@ export interface V4AccountReadItemViewModel {
   name: string;
   accountType: V4AccountType;
   balance: number;
+  isDisabled: boolean;
+  iconKey?: AccountIconKey;
 }
 
 export interface V4AccountsReadViewModel {
@@ -80,6 +81,7 @@ export interface V4CategoryReadViewModel {
   bucketTypeName: string;
   supportsExpense: boolean;
   supportsIncome: boolean;
+  usageCount: number;
 }
 
 export interface V4DashboardSummaryViewModel {

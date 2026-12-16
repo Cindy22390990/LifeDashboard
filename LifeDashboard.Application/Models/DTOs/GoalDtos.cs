@@ -13,6 +13,7 @@ public class GoalDto
     public GoalType GoalType { get; set; }
     public GoalStatus Status { get; set; }
     public string Note { get; set; } = string.Empty;
+    public DateOnly? TargetMonth { get; set; }
     public DateTime? CompletedDate { get; set; }
 }
 
@@ -30,6 +31,8 @@ public class CreateGoalDto
     public GoalType GoalType { get; set; }
 
     public string Note { get; set; } = string.Empty;
+
+    public DateOnly? TargetMonth { get; set; }
 }
 
 public class UpdateGoalDto
@@ -46,4 +49,6 @@ public class UpdateGoalDto
     public GoalType GoalType { get; set; }
 
     public string Note { get; set; } = string.Empty;
+
+    public DateOnly? TargetMonth { get; set; }
 }

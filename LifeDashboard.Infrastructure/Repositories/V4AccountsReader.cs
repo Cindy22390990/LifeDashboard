@@ -16,23 +16,28 @@ public sealed class V4AccountsReader : IV4AccountsReader
 
     public async Task<AccountsReadProjection> GetAccountsAsync(
         Guid userId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool includeDisabled = false)
     {
         var accounts = await _context.Accounts
             .AsNoTracking()
             .Where(account =>
                 account.UserId == userId &&
-                !account.IsDeleted &&
-                !account.IsSystemAccount)
+                !account.IsSystemAccount &&
+                (includeDisabled || !account.IsDeleted))
             .OrderBy(account => account.Name)
             .Select(account => new AccountReadProjection(
                 account.Id,
                 account.Name,
                 account.Type,
-                account.CurrentBalance))
+                account.CurrentBalance,
+                account.IsDeleted,
+                account.IconKey))
             .ToArrayAsync(cancellationToken);
 
-        var totalAssets = accounts.Sum(account => account.Balance);
+        var totalAssets = accounts
+            .Where(account => !account.IsDisabled)
+            .Sum(account => account.Balance);
 
         return new AccountsReadProjection(totalAssets, accounts);
     }

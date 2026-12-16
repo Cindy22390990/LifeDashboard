@@ -3,6 +3,7 @@ import type {
   V4AccountsReadViewModel,
   V4AccountType,
 } from './viewModels';
+import { resolveAccountIconKey } from '../../domain/accountIcons';
 
 function mapAccountType(value: string | null | undefined): V4AccountType {
   switch (value?.trim().toLowerCase()) {
@@ -22,11 +23,17 @@ export function mapV4AccountsRead(
 ): V4AccountsReadViewModel {
   return {
     totalAssets: dto.totalAssets,
-    items: (dto.items ?? []).map((account) => ({
-      id: account.id,
-      name: account.name?.trim() || 'Unnamed Account',
-      accountType: mapAccountType(account.accountType),
-      balance: account.balance,
-    })),
+    items: (dto.items ?? []).map((account) => {
+      const accountType = mapAccountType(account.accountType);
+
+      return {
+        id: account.id,
+        name: account.name?.trim() || 'Unnamed Account',
+        accountType,
+        balance: account.balance,
+        isDisabled: account.isDisabled,
+        iconKey: resolveAccountIconKey(account.iconKey, accountType),
+      };
+    }),
   };
 }

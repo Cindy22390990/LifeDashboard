@@ -87,4 +87,116 @@ public sealed class UserPreferenceServiceTests
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
+
+    [Fact]
+    public async Task SetDefaultExpenseAccountAsync_preserves_default_category()
+    {
+        var userId = Guid.NewGuid();
+        var account = new Account(
+                userId,
+                "Cashflow",
+                AccountType.Cashflow,
+                100m);
+        var categoryId = Guid.NewGuid();
+        var accountRepository = new Mock<IAccountRepository>();
+        accountRepository
+                .Setup(repository => repository.GetByIdAsync(account.Id, userId))
+                .ReturnsAsync(account);
+        var preferenceRepository = new Mock<IUserPreferenceRepository>();
+        preferenceRepository
+                .Setup(repository => repository.GetByUserIdAsync(
+                    userId,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new UserPreference(userId, null, categoryId));
+        preferenceRepository
+                .Setup(repository => repository.SaveAsync(
+                    It.IsAny<UserPreference>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+        var service = new UserPreferenceService(
+                preferenceRepository.Object,
+                new UserPreferenceValidator(
+                    accountRepository.Object,
+                    Mock.Of<ICategoryRepository>()));
+
+        var result = await service.SetDefaultExpenseAccountAsync(
+                userId,
+                account.Id,
+                CancellationToken.None);
+
+        Assert.Equal(account.Id, result.DefaultExpenseAccountId);
+        preferenceRepository.Verify(
+                repository => repository.SaveAsync(
+                    It.Is<UserPreference>(preference =>
+                        preference.DefaultExpenseAccountId == account.Id
+                        && preference.DefaultCategoryId == categoryId),
+                    CancellationToken.None),
+                Times.Once);
+    }
+
+    [Fact]
+    public async Task ClearDefaultExpenseAccountIfMatchesAsync_preserves_category()
+    {
+        var userId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+        var categoryId = Guid.NewGuid();
+        var preferenceRepository = new Mock<IUserPreferenceRepository>();
+        preferenceRepository
+                .Setup(repository => repository.GetByUserIdAsync(
+                    userId,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new UserPreference(userId, accountId, categoryId));
+        preferenceRepository
+                .Setup(repository => repository.SaveAsync(
+                    It.IsAny<UserPreference>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+        var service = new UserPreferenceService(
+                preferenceRepository.Object,
+                new UserPreferenceValidator(
+                    Mock.Of<IAccountRepository>(),
+                    Mock.Of<ICategoryRepository>()));
+
+        await service.ClearDefaultExpenseAccountIfMatchesAsync(
+                userId,
+                accountId,
+                CancellationToken.None);
+
+        preferenceRepository.Verify(
+                repository => repository.SaveAsync(
+                    It.Is<UserPreference>(preference =>
+                        preference.DefaultExpenseAccountId == null
+                        && preference.DefaultCategoryId == categoryId),
+                    CancellationToken.None),
+                Times.Once);
+    }
+
+    [Fact]
+    public async Task ClearDefaultExpenseAccountIfMatchesAsync_does_not_change_other_default()
+    {
+        var userId = Guid.NewGuid();
+        var preferenceAccountId = Guid.NewGuid();
+        var preferenceRepository = new Mock<IUserPreferenceRepository>();
+        preferenceRepository
+                .Setup(repository => repository.GetByUserIdAsync(
+                    userId,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new UserPreference(userId, preferenceAccountId));
+        var service = new UserPreferenceService(
+                preferenceRepository.Object,
+                new UserPreferenceValidator(
+                    Mock.Of<IAccountRepository>(),
+                    Mock.Of<ICategoryRepository>()));
+
+        await service.ClearDefaultExpenseAccountIfMatchesAsync(
+                userId,
+                Guid.NewGuid(),
+                CancellationToken.None);
+
+        preferenceRepository.Verify(
+                repository => repository.SaveAsync(
+                    It.IsAny<UserPreference>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Never);
+    }
 }

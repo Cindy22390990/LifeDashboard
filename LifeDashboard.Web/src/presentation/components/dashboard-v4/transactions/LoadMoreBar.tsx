@@ -3,7 +3,6 @@ interface LoadMoreBarProps {
   hasMore: boolean;
   isLoading: boolean;
   currentPage: number;
-  totalPages: number;
   onLoadMore: () => void;
 }
 
@@ -12,14 +11,13 @@ export function LoadMoreBar({
   hasMore,
   isLoading,
   currentPage,
-  totalPages,
   onLoadMore,
 }: LoadMoreBarProps) {
   return (
     <div className="transaction-load-more" aria-busy={isLoading}>
       <p role="status">
-        {totalPages > 0
-          ? `第 ${currentPage}/${totalPages} 頁 · 已載入 ${loadedCount} 筆`
+        {hasMore
+          ? `第 ${currentPage} 頁 · 已載入 ${loadedCount} 筆`
           : `已載入全部 ${loadedCount} 筆`}
       </p>
       {hasMore && (

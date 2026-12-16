@@ -16,6 +16,8 @@ public sealed class V4CategoryReader : IV4CategoryReader
 
     public async Task<IReadOnlyList<CategoryReadProjection>> GetCategoriesAsync(
         Guid userId,
+        DateOnly startDate,
+        DateOnly endDate,
         CancellationToken cancellationToken)
     {
         return await _context.Categories
@@ -29,7 +31,12 @@ public sealed class V4CategoryReader : IV4CategoryReader
                 category.BucketType,
                 category.SupportsExpense,
                 category.SupportsIncome,
-                category.CreatedAt))
+                category.CreatedAt,
+                _context.Transactions.Count(transaction =>
+                    transaction.UserId == userId &&
+                    transaction.CategoryId == category.Id &&
+                    transaction.TransactionDate >= startDate &&
+                    transaction.TransactionDate <= endDate)))
             .ToArrayAsync(cancellationToken);
     }
 }

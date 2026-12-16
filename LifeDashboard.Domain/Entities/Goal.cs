@@ -14,13 +14,14 @@ public class Goal
         decimal targetAmount,
         GoalTier tier,
         GoalType goalType,
-        string note)
+        string note,
+        DateOnly? targetMonth = null)
     {
         UserId = userId;
         CurrentAmount = 0;
         Status = GoalStatus.Active;
         CreatedAtUtc = DateTime.UtcNow;
-        UpdateDetails(name, targetAmount, tier, goalType, note);
+        UpdateDetails(name, targetAmount, tier, goalType, note, targetMonth);
     }
 
     public int Id { get; private set; }
@@ -32,6 +33,7 @@ public class Goal
     public GoalType GoalType { get; private set; }
     public GoalStatus Status { get; private set; }
     public string Note { get; private set; } = string.Empty;
+    public DateOnly? TargetMonth { get; private set; }
     public DateTime? CompletedDate { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
@@ -80,9 +82,17 @@ public class Goal
         decimal targetAmount,
         GoalTier tier,
         GoalType goalType,
-        string note)
+        string note,
+        DateOnly? targetMonth = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        if (targetMonth is { } month && month.Day != 1)
+        {
+            throw new ArgumentException(
+                "目標月份必須是該月第一天。",
+                nameof(targetMonth));
+        }
 
         if (!Enum.IsDefined(tier))
         {
@@ -99,6 +109,7 @@ public class Goal
         Tier = tier;
         GoalType = goalType;
         Note = note;
+        TargetMonth = targetMonth;
         UpdatedAtUtc = DateTime.UtcNow;
     }
 }

@@ -12,7 +12,13 @@ export function invalidateAfterAccountWrite(
       queryKey: dashboardV4Keys.home(),
     }),
     queryClient.invalidateQueries({
+      queryKey: dashboardV4Keys.dashboard.summary(),
+    }),
+    queryClient.invalidateQueries({
       queryKey: dashboardV4Keys.me.assets(),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: dashboardV4Keys.preferences.all(),
     }),
   ]);
 }

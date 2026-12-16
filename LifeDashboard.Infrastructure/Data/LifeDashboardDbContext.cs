@@ -70,6 +70,9 @@ namespace LifeDashboard.Infrastructure.Data
                 entity.Property(commitment => commitment.StartMonth)
                     .IsRequired();
 
+                entity.Property(commitment => commitment.DueDay)
+                    .IsRequired(false);
+
                 entity.HasIndex(commitment => new
                 {
                     commitment.UserId,
@@ -152,6 +155,10 @@ namespace LifeDashboard.Infrastructure.Data
             {
                 entity.Property(account => account.Name)
                     .HasMaxLength(50);
+
+                entity.Property(account => account.IconKey)
+                    .HasMaxLength(50)
+                    .IsRequired(false);
 
                 entity.Property(account => account.InitialBalance)
                     .HasPrecision(18, 2);

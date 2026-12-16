@@ -1,3 +1,5 @@
+import type { AccountIconKey } from '../../../domain/accountIcons';
+
 export type AccountTypeMutationValue = 1 | 2 | 3;
 
 export interface CreateAccountRequestDto {
@@ -5,12 +7,14 @@ export interface CreateAccountRequestDto {
   type: AccountTypeMutationValue;
   initialBalance: number;
   allowNegativeBalance: boolean;
+  iconKey?: AccountIconKey | null;
 }
 
 export interface UpdateAccountRequestDto {
   name: string;
   type: AccountTypeMutationValue;
   allowNegativeBalance: boolean;
+  iconKey?: AccountIconKey | null;
 }
 
 export interface AccountMutationResponseDto {
@@ -20,4 +24,6 @@ export interface AccountMutationResponseDto {
   currentBalance: number;
   isSystemAccount: boolean;
   allowNegativeBalance: boolean;
+  iconKey?: AccountIconKey | null;
+  isDisabled: boolean;
 }

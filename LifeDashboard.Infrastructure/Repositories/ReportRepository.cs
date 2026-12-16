@@ -91,6 +91,36 @@ public class ReportRepository : IReportRepository
             .ToListAsync();
     }
 
+    public async Task<List<DailyExpenseDto>> GetDailyExpenseBreakdownAsync(
+        Guid userId,
+        DateOnly startDate,
+        DateOnly? endDateExclusive)
+    {
+        var transactions = _context.Transactions
+            .AsNoTracking()
+            .Where(transaction =>
+                transaction.UserId == userId &&
+                !transaction.IsDeleted &&
+                transaction.TransactionDate >= startDate &&
+                transaction.Type == TransactionType.Expense);
+
+        if (endDateExclusive.HasValue)
+        {
+            transactions = transactions.Where(
+                transaction => transaction.TransactionDate < endDateExclusive.Value);
+        }
+
+        return await transactions
+            .GroupBy(transaction => transaction.TransactionDate)
+            .Select(group => new DailyExpenseDto
+            {
+                Date = group.Key,
+                Amount = group.Sum(transaction => transaction.Amount)
+            })
+            .OrderBy(expense => expense.Date)
+            .ToListAsync();
+    }
+
     private IQueryable<Domain.Entities.Transaction> GetReportTransactions(
         Guid userId,
         DateOnly startDate,

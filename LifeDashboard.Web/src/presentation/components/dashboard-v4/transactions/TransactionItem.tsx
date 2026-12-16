@@ -4,9 +4,13 @@ import type { TransactionViewModel } from '../../../pages/dashboard-v4/transacti
 
 interface TransactionItemProps {
   transaction: TransactionViewModel;
+  onDelete?: (transaction: TransactionViewModel) => void;
 }
 
-export function TransactionItem({ transaction }: TransactionItemProps) {
+export function TransactionItem({
+  transaction,
+  onDelete,
+}: TransactionItemProps) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const amount =
     transaction.type === 'expense'
@@ -44,6 +48,16 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
               : undefined,
         })}
       </strong>
+      {onDelete && (
+        <button
+          aria-label={`刪除交易：${transaction.title}`}
+          className="transaction-item__delete"
+          onClick={() => onDelete(transaction)}
+          type="button"
+        >
+          刪除
+        </button>
+      )}
     </article>
   );
 }

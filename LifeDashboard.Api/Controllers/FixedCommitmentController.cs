@@ -3,6 +3,7 @@ using LifeDashboard.Application.Models.DTOs;
 using LifeDashboard.Application.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
 
 namespace LifeDashboard.Api.Controllers;
 
@@ -23,6 +24,24 @@ public class FixedCommitmentController : ControllerBase
     {
         var userId = User.GetUserId();
         return Ok(await _fixedCommitmentService.GetAllAsync(userId));
+    }
+
+    [HttpGet("summary")]
+    public async Task<ActionResult<FixedCommitmentSummaryDto>> GetSummary(
+        [FromQuery] string month)
+    {
+        if (!DateOnly.TryParseExact(
+                $"{month}-01",
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var selectedMonth))
+        {
+            return BadRequest(new { message = "月份必須使用 yyyy-MM 格式。" });
+        }
+
+        var userId = User.GetUserId();
+        return Ok(await _fixedCommitmentService.GetSummaryAsync(userId, selectedMonth));
     }
 
     [HttpPost]

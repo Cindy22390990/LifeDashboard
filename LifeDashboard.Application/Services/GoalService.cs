@@ -37,7 +37,14 @@ public class GoalService : IGoalService
         CreateGoalDto dto,
         CancellationToken cancellationToken)
     {
-        var goal = new Goal(userId, dto.Name, dto.TargetAmount, dto.Tier, dto.GoalType, dto.Note);
+        var goal = new Goal(
+            userId,
+            dto.Name,
+            dto.TargetAmount,
+            dto.Tier,
+            dto.GoalType,
+            dto.Note,
+            dto.TargetMonth);
         await _goalRepository.AddAsync(goal, cancellationToken);
         await _goalRepository.SaveChangesAsync(cancellationToken);
         return ToDto(goal);
@@ -50,7 +57,13 @@ public class GoalService : IGoalService
         CancellationToken cancellationToken)
     {
         var goal = await GetOwnedGoalAsync(id, userId, cancellationToken);
-        goal.UpdateDetails(dto.Name, dto.TargetAmount, dto.Tier, dto.GoalType, dto.Note);
+        goal.UpdateDetails(
+            dto.Name,
+            dto.TargetAmount,
+            dto.Tier,
+            dto.GoalType,
+            dto.Note,
+            dto.TargetMonth);
         await _goalRepository.SaveChangesAsync(cancellationToken);
     }
 
@@ -90,6 +103,7 @@ public class GoalService : IGoalService
             GoalType = goal.GoalType,
             Status = goal.Status,
             Note = goal.Note,
+            TargetMonth = goal.TargetMonth,
             CompletedDate = goal.CompletedDate
         };
     }

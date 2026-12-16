@@ -1,6 +1,5 @@
-import { useCallback, useEffect } from 'react';
-import { useBudgetRadarStore } from '../../../../application/stores/budgetRadarStore';
 import { formatSensitiveMoney } from '../../../../i18n/formatters';
+import { useBudgetRadarReadQuery } from '../../../../hooks/dashboardV4/useBudgetRadarReadQuery';
 import { DashboardCard } from '../../../components/dashboard-v4/common/DashboardCard';
 import { MetricCard } from '../../../components/dashboard-v4/common/MetricCard';
 import { ProgressBar } from '../../../components/dashboard-v4/common/ProgressBar';
@@ -8,32 +7,17 @@ import { FeaturePageHeader } from '../../../components/dashboard-v4/common/Featu
 import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 
 export function BudgetPage() {
-  const radarState = useBudgetRadarStore((state) => state.radarState);
-  const loading = useBudgetRadarStore((state) => state.loading);
-  const error = useBudgetRadarStore((state) => state.error);
-  const fetchRadar = useBudgetRadarStore((state) => state.fetchRadar);
+  const date = new Date();
+  const currentDate = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+  const budgetRadarQuery = useBudgetRadarReadQuery(currentDate);
+  const radarState = budgetRadarQuery.data;
+  const error = budgetRadarQuery.error?.detail;
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
-
-  const loadRadar = useCallback(async () => {
-    const date = new Date();
-    const currentDate = [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, '0'),
-      String(date.getDate()).padStart(2, '0'),
-    ].join('-');
-
-    try {
-      await fetchRadar(currentDate);
-    } catch {
-      // The store records the error displayed by this page.
-    }
-  }, [fetchRadar]);
-
-  useEffect(() => {
-    void loadRadar();
-  }, [loadRadar]);
-
-  const isLoading = loading || (!radarState && !error);
+  const isLoading = budgetRadarQuery.isLoading;
   const isEmpty = radarState
     && radarState.totalLivingBudget === 0
     && radarState.remainingLivingBudget === 0
@@ -104,7 +88,7 @@ export function BudgetPage() {
           ) : error ? (
             <div>
               <p role="alert">無法載入預算：{error}</p>
-              <button onClick={() => void loadRadar()} type="button">
+              <button onClick={() => void budgetRadarQuery.refetch()} type="button">
                 重試
               </button>
             </div>

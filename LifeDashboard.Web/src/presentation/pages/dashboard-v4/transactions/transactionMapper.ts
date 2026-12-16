@@ -1,5 +1,4 @@
 import type { TransactionListResponseDto } from '../../../../api/dashboard-v4/dto/transactionDto';
-import type { MockTransaction } from './transactionsMock';
 import type {
   TransactionApiItemDto,
   TransactionApiSummaryDto,
@@ -60,23 +59,6 @@ export function mapTransactionApiItem(
       : type === 'expense'
         ? '↘'
         : '⇄',
-  };
-}
-
-export function mapMockTransaction(
-  transaction: MockTransaction,
-): TransactionViewModel {
-  return {
-    id: transaction.id,
-    date: transaction.date,
-    dateLabel: transaction.dateLabel,
-    title: transaction.title,
-    accountName: transaction.accountName,
-    toAccountName: null,
-    categoryName: transaction.categoryName,
-    type: transaction.type,
-    amount: transaction.amount,
-    icon: transaction.icon,
   };
 }
 

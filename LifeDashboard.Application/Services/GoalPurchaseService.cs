@@ -107,6 +107,7 @@ public sealed class GoalPurchaseService : IGoalPurchaseService
             GoalType = goal.GoalType,
             Status = goal.Status,
             Note = goal.Note,
+            TargetMonth = goal.TargetMonth,
             CompletedDate = goal.CompletedDate
         };
     }

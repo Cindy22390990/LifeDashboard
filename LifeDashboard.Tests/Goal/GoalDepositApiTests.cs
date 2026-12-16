@@ -30,7 +30,8 @@ public class GoalDepositApiTests
             50m,
             GoalTier.Tier1_Safety,
             GoalType.Saving,
-            string.Empty);
+            string.Empty,
+            new DateOnly(2027, 4, 1));
         var sourceAccount = new Account(
             user.Id,
             "Checking",
@@ -75,6 +76,7 @@ public class GoalDepositApiTests
         Assert.Equal(75m, result.CurrentAmount);
         Assert.Equal(GoalStatus.Completed, result.Status);
         Assert.NotNull(result.CompletedDate);
+        Assert.Equal(new DateOnly(2027, 4, 1), result.TargetMonth);
 
         await using var verifyScope = factory.Services.CreateAsyncScope();
         var verifyDbContext = verifyScope.ServiceProvider

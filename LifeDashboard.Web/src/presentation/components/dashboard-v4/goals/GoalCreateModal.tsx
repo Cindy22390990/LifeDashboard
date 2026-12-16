@@ -31,6 +31,7 @@ export function GoalCreateModal({
 }: GoalCreateModalProps) {
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
+  const [targetMonth, setTargetMonth] = useState('');
   const [tier, setTier] = useState<GoalTier>(GoalTier.Tier3_Dream);
   const [goalType, setGoalType] = useState<GoalType>(GoalType.Saving);
   const [note, setNote] = useState('');
@@ -55,6 +56,7 @@ export function GoalCreateModal({
       tier,
       goalType,
       note: note.trim(),
+      targetMonth: targetMonth ? `${targetMonth}-01` : null,
     });
   };
 
@@ -104,6 +106,15 @@ export function GoalCreateModal({
               step="0.01"
               type="number"
               value={targetAmount}
+            />
+          </label>
+          <label>
+            目標月份
+            <input
+              id="goal-create-target-month"
+              onChange={(event) => setTargetMonth(event.target.value)}
+              type="month"
+              value={targetMonth}
             />
           </label>
           <label>

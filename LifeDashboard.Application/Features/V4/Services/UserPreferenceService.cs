@@ -1,3 +1,4 @@
+using LifeDashboard.Application.Features.V4.Dtos;
 using LifeDashboard.Application.Repositories.Interfaces;
 using LifeDashboard.Domain.Entities;
 
@@ -14,6 +15,17 @@ public sealed class UserPreferenceService : IUserPreferenceService
     {
         _preferenceRepository = preferenceRepository;
         _validator = validator;
+    }
+
+    public async Task<UserPreferenceReadDto> GetAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var preference = await _preferenceRepository.GetByUserIdAsync(
+            userId,
+            cancellationToken);
+
+        return new UserPreferenceReadDto(preference?.DefaultExpenseAccountId);
     }
 
     public async Task SaveAsync(
@@ -48,6 +60,53 @@ public sealed class UserPreferenceService : IUserPreferenceService
 
         await _preferenceRepository.SaveAsync(
             preference,
+            cancellationToken);
+    }
+
+    public async Task<UserPreferenceReadDto> SetDefaultExpenseAccountAsync(
+        Guid userId,
+        Guid? defaultExpenseAccountId,
+        CancellationToken cancellationToken)
+    {
+        await _validator.ValidateDefaultExpenseAccountAsync(
+            userId,
+            defaultExpenseAccountId,
+            cancellationToken);
+
+        var preference = await _preferenceRepository.GetByUserIdAsync(
+            userId,
+            cancellationToken);
+        var updatedPreference = new UserPreference(
+            userId,
+            defaultExpenseAccountId,
+            preference?.DefaultCategoryId);
+
+        await _preferenceRepository.SaveAsync(
+            updatedPreference,
+            cancellationToken);
+
+        return new UserPreferenceReadDto(defaultExpenseAccountId);
+    }
+
+    public async Task ClearDefaultExpenseAccountIfMatchesAsync(
+        Guid userId,
+        Guid accountId,
+        CancellationToken cancellationToken)
+    {
+        var preference = await _preferenceRepository.GetByUserIdAsync(
+            userId,
+            cancellationToken);
+
+        if (preference?.DefaultExpenseAccountId != accountId)
+        {
+            return;
+        }
+
+        await _preferenceRepository.SaveAsync(
+            new UserPreference(
+                userId,
+                defaultExpenseAccountId: null,
+                defaultCategoryId: preference.DefaultCategoryId),
             cancellationToken);
     }
 }

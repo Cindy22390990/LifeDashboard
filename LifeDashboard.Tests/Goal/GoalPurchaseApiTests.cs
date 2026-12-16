@@ -27,7 +27,8 @@ public class GoalPurchaseApiTests
     public async Task Purchase_creates_expense_and_completes_goal_without_changing_current_amount()
     {
         using var factory = new PurchaseTestFactory();
-        var seeded = await factory.SeedAsync();
+        var targetMonth = new DateOnly(2027, 4, 1);
+        var seeded = await factory.SeedAsync(userAGoalTargetMonth: targetMonth);
         using var client = factory.CreateAuthenticatedClient(seeded.UserAId);
 
         var response = await PostPurchaseAsync(client, seeded.UserAGoal.Id, seeded.UserASource.Id, seeded.UserACategory.Id);
@@ -38,6 +39,7 @@ public class GoalPurchaseApiTests
         Assert.Equal(100m, goalResponse.CurrentAmount);
         Assert.Equal(GoalStatus.Completed, goalResponse.Status);
         Assert.NotNull(goalResponse.CompletedDate);
+        Assert.Equal(targetMonth, goalResponse.TargetMonth);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
@@ -542,7 +544,8 @@ public class GoalPurchaseApiTests
             GoalType userAGoalType = GoalType.Purchase,
             decimal userAGoalCurrentAmount = 100m,
             bool completeUserAGoal = false,
-            BucketType userACategoryBucket = BucketType.Entertainment)
+            BucketType userACategoryBucket = BucketType.Entertainment,
+            DateOnly? userAGoalTargetMonth = null)
         {
             await using (var initializeScope = Services.CreateAsyncScope())
             {
@@ -558,7 +561,8 @@ public class GoalPurchaseApiTests
                 "User A goal",
                 userAGoalType,
                 userAGoalCurrentAmount,
-                completeUserAGoal);
+                completeUserAGoal,
+                userAGoalTargetMonth);
             var userBGoal = CreateGoal(
                 userB.Id,
                 "User B goal",
@@ -651,7 +655,8 @@ public class GoalPurchaseApiTests
             string name,
             GoalType goalType,
             decimal currentAmount,
-            bool complete = false)
+            bool complete = false,
+            DateOnly? targetMonth = null)
         {
             var goal = new GoalEntity(
                 userId,
@@ -659,7 +664,8 @@ public class GoalPurchaseApiTests
                 100m,
                 GoalTier.Tier1_Safety,
                 goalType,
-                string.Empty);
+                string.Empty,
+                targetMonth);
             if (currentAmount > 0)
             {
                 goal.ApplyDeposit(currentAmount);

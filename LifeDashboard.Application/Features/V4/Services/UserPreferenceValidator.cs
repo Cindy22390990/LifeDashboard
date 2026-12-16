@@ -22,22 +22,10 @@ public sealed class UserPreferenceValidator
         Guid? defaultCategoryId,
         CancellationToken cancellationToken)
     {
-        if (defaultExpenseAccountId.HasValue)
-        {
-            var account = await _accountRepository.GetByIdAsync(
-                defaultExpenseAccountId.Value,
-                userId);
-
-            if (account is null
-                || account.IsDeleted
-                || account.IsSystemAccount
-                || account.Type != AccountType.Cashflow)
-            {
-                throw new ArgumentException(
-                    "Default expense account must be an active Cashflow account owned by the user.",
-                    nameof(defaultExpenseAccountId));
-            }
-        }
+        await ValidateDefaultExpenseAccountAsync(
+            userId,
+            defaultExpenseAccountId,
+            cancellationToken);
 
         if (defaultCategoryId.HasValue)
         {
@@ -50,6 +38,30 @@ public sealed class UserPreferenceValidator
                 throw new ArgumentException(
                     "Default category must be owned by the user.",
                     nameof(defaultCategoryId));
+            }
+        }
+    }
+
+    public async Task ValidateDefaultExpenseAccountAsync(
+        Guid userId,
+        Guid? defaultExpenseAccountId,
+        CancellationToken cancellationToken)
+    {
+        if (defaultExpenseAccountId.HasValue)
+        {
+            var account = await _accountRepository.GetByIdAsync(
+                defaultExpenseAccountId.Value,
+                userId,
+                cancellationToken);
+
+            if (account is null
+                || account.IsDeleted
+                || account.IsSystemAccount
+                || account.Type != AccountType.Cashflow)
+            {
+                throw new ArgumentException(
+                    "Default expense account must be an active Cashflow account owned by the user.",
+                    nameof(defaultExpenseAccountId));
             }
         }
     }

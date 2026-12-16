@@ -8,4 +8,6 @@ public sealed record AccountReadItemDto(
     Guid Id,
     string Name,
     string AccountType,
-    decimal Balance);
+    decimal Balance,
+    bool IsDisabled,
+    string? IconKey);

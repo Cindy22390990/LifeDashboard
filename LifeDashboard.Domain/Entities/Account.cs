@@ -17,6 +17,7 @@ namespace LifeDashboard.Domain.Entities
         public virtual User User { get; private set; } = null!;
         public string Name { get; set; } = string.Empty;
         public AccountType Type { get; private set; }
+        public string? IconKey { get; private set; }
         
         // 初始餘額 (精確度防呆設定將在 EF Core 設定中處理)
         public decimal InitialBalance{ get; set; }
@@ -44,8 +45,11 @@ namespace LifeDashboard.Domain.Entities
             AccountType type,
             decimal initialBalance,
             bool isSystemAccount = false,
-            bool allowNegativeBalance = false)
+            bool allowNegativeBalance = false,
+            string? iconKey = null)
         {
+            ValidateIconKey(iconKey);
+
             Id = Guid.NewGuid();
 
             UserId = userId;
@@ -56,6 +60,7 @@ namespace LifeDashboard.Domain.Entities
 
             InitialBalance = initialBalance;
             CurrentBalance = initialBalance;
+            IconKey = iconKey;
 
             IsSystemAccount = isSystemAccount;
             AllowNegativeBalance = allowNegativeBalance;
@@ -75,6 +80,21 @@ namespace LifeDashboard.Domain.Entities
             UpdatedAtUtc = DateTime.UtcNow;
         }
 
+        public void UpdateIconKey(string? iconKey)
+        {
+            ValidateIconKey(iconKey);
+            IconKey = iconKey;
+            UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        private static void ValidateIconKey(string? iconKey)
+        {
+            if (iconKey is not null && !AccountIconKeys.IsSupported(iconKey))
+            {
+                throw new ArgumentException("Unsupported account icon key.", nameof(iconKey));
+            }
+        }
+
         // 軟刪除行為
         public void MarkAsDeleted()
         {
@@ -86,6 +106,20 @@ namespace LifeDashboard.Domain.Entities
             
             IsDeleted = true;
             UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        public void Restore()
+        {
+            if (IsSystemAccount)
+            {
+                throw new InvalidOperationException("系統預設帳戶不可重新啟用。");
+            }
+
+            if (IsDeleted)
+            {
+                IsDeleted = false;
+                UpdatedAtUtc = DateTime.UtcNow;
+            }
         }
     }
 }

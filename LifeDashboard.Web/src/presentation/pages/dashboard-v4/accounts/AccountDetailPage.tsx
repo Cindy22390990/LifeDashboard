@@ -1,13 +1,20 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { formatSensitiveMoney } from '../../../../i18n/formatters';
-import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
+import { useAccountDetailQuery, type AccountDetailQueryData } from '../../../../hooks/dashboardV4/useAccountDetailQuery';
 import { useTransactionsInfiniteQuery } from '../../../../hooks/dashboardV4/useTransactionsInfiniteQuery';
 import { mapTransactionDateGroups, mapTransactionListResponse } from '../transactions/transactionMapper';
 import { TransactionDateGroup } from '../../../components/dashboard-v4/transactions/TransactionDateGroup';
 import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
-import type { AccountViewModel } from './types';
+import { ACCOUNT_ICON_REGISTRY, resolveAccountIconKey } from '../../../../domain/accountIcons';
+import type { AccountTypeMutationValue } from '../../../../api/dashboard-v4/dto/accountMutationDto';
 import './AccountDetailPage.css';
+
+const accountTypeLabels: Record<AccountTypeMutationValue, string> = {
+  1: 'Cashflow',
+  2: 'Saving',
+  3: 'Invest',
+};
 
 function AccountDetailMessage({
   title,
@@ -36,12 +43,15 @@ function AccountDetailMessage({
   );
 }
 
-function AccountDetailContent({ account }: { account: AccountViewModel }) {
+function AccountDetailContent({ account }: { account: AccountDetailQueryData }) {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const transactionsQuery = useTransactionsInfiniteQuery({
     accountId: account.id,
   });
   const transactionPages = transactionsQuery.data?.pages;
+  const transactionSummary = transactionPages?.[0]
+    ? mapTransactionListResponse(transactionPages[0]).summary
+    : null;
   const transactions = useMemo(
     () => (transactionPages ?? []).flatMap(
       (page) => mapTransactionListResponse(page).transactions,
@@ -52,6 +62,9 @@ function AccountDetailContent({ account }: { account: AccountViewModel }) {
     () => mapTransactionDateGroups(transactions),
     [transactions],
   );
+  const icon = ACCOUNT_ICON_REGISTRY[
+    resolveAccountIconKey(account.iconKey, account.type)
+  ];
 
   return (
     <main
@@ -64,8 +77,18 @@ function AccountDetailContent({ account }: { account: AccountViewModel }) {
 
       <header className="account-detail-page__heading">
         <p>帳戶明細</p>
+        <span
+          aria-label={icon.label}
+          className="account-detail-page__icon"
+          role="img"
+        >
+          {icon.symbol}
+        </span>
         <h1>{account.name}</h1>
-        <span>{account.accountType}</span>
+        <span>{accountTypeLabels[account.type]}</span>
+        {account.isDisabled && (
+          <span className="account-detail-page__disabled-status">已停用</span>
+        )}
       </header>
 
       <section className="account-detail-page__balance" aria-label="帳戶餘額">
@@ -74,6 +97,34 @@ function AccountDetailContent({ account }: { account: AccountViewModel }) {
           {formatSensitiveMoney(account.balance, 'zh-TW', isAmountHidden)}
         </strong>
       </section>
+
+      {transactionSummary && (
+        <section
+          aria-label="交易摘要"
+          className="account-detail-page__summary"
+        >
+          <div>
+            <p>收入</p>
+            <strong>
+              {formatSensitiveMoney(
+                transactionSummary.income,
+                'zh-TW',
+                isAmountHidden,
+              )}
+            </strong>
+          </div>
+          <div>
+            <p>支出</p>
+            <strong>
+              {formatSensitiveMoney(
+                transactionSummary.expense,
+                'zh-TW',
+                isAmountHidden,
+              )}
+            </strong>
+          </div>
+        </section>
+      )}
 
       <section
         className="account-detail-page__transactions"
@@ -130,7 +181,7 @@ function AccountDetailContent({ account }: { account: AccountViewModel }) {
 
 export function AccountDetailPage() {
   const { accountId } = useParams<{ accountId: string }>();
-  const accountsQuery = useAccountsReadQuery();
+  const accountQuery = useAccountDetailQuery(accountId ?? null);
 
   if (!accountId) {
     return (
@@ -141,7 +192,7 @@ export function AccountDetailPage() {
     );
   }
 
-  if (accountsQuery.isPending) {
+  if (accountQuery.isPending) {
     return (
       <main className="v4-feature-page account-detail-page">
         <p className="account-detail-page__state" role="status">
@@ -151,17 +202,17 @@ export function AccountDetailPage() {
     );
   }
 
-  if (accountsQuery.isError && !accountsQuery.data) {
+  if (accountQuery.isError && !accountQuery.data) {
     return (
       <AccountDetailMessage
         title="無法載入帳戶"
-        message={accountsQuery.error.detail || '請稍後再試。'}
-        onRetry={() => void accountsQuery.refetch()}
+        message={accountQuery.error.detail || '請稍後再試。'}
+        onRetry={() => void accountQuery.refetch()}
       />
     );
   }
 
-  const account = accountsQuery.data?.items.find((item) => item.id === accountId);
+  const account = accountQuery.data;
   if (!account) {
     return (
       <AccountDetailMessage

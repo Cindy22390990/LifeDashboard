@@ -30,6 +30,7 @@ export interface IGoal {
   status: GoalStatus;
   note: string;
   completedDate: string | null;
+  targetMonth?: string | null;
 }
 
 export interface IGoalPayload {
@@ -38,6 +39,7 @@ export interface IGoalPayload {
   tier: GoalTier;
   goalType: GoalType;
   note: string;
+  targetMonth?: string | null;
 }
 
 export interface IGoalDepositRequest {

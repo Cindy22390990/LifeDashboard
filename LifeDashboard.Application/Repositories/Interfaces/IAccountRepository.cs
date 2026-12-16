@@ -6,27 +6,32 @@ public interface IAccountRepository
 {
 
     Task<IEnumerable<Account>> GetAllAsync(
-        Guid userId);
+        Guid userId,
+        CancellationToken cancellationToken = default);
 
 
     Task<Account?> GetByIdAsync(
         Guid id,
-        Guid userId);
+        Guid userId,
+        CancellationToken cancellationToken = default);
 
 
     Task AddAsync(
-        Account account);
+        Account account,
+        CancellationToken cancellationToken = default);
 
 
     Task UpdateAsync(
-        Account account);
+        Account account,
+        CancellationToken cancellationToken = default);
 
 
     Task DeleteAsync(
         Guid id,
-        Guid userId);
+        Guid userId,
+        CancellationToken cancellationToken = default);
 
 
-    Task SaveChangesAsync();
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
 
 }

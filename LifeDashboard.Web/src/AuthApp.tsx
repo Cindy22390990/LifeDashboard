@@ -19,7 +19,7 @@ import { AccountDetailPage } from './presentation/pages/dashboard-v4/accounts/Ac
 import { GoalsPage } from './presentation/pages/dashboard-v4/goals/GoalsPage';
 import { ReportsPage } from './presentation/pages/dashboard-v4/reports/ReportsPage';
 import { BudgetPage } from './presentation/pages/dashboard-v4/budget/BudgetPage';
-import { RecurringExpensesPage } from './presentation/pages/dashboard-v4/recurring/RecurringExpensesPage';
+import { FixedCommitmentsPage } from './presentation/pages/dashboard-v4/recurring/FixedCommitmentsPage';
 import { CategoriesPage } from './presentation/pages/dashboard-v4/categories/CategoriesPage';
 import { SettingsPage } from './presentation/pages/dashboard-v4/settings/SettingsPage';
 import FixedCommitmentPage from './presentation/pages/FixedCommitmentPage';
@@ -94,7 +94,7 @@ export default function AuthApp() {
             <Route path="/dashboard-v4/home" element={<HomePage />} />
             <Route path="/dashboard-v4/reports" element={<ReportsPage />} />
             <Route path="/dashboard-v4/budget" element={<BudgetPage />} />
-            <Route path="/dashboard-v4/recurring" element={<RecurringExpensesPage />} />
+            <Route path="/dashboard-v4/recurring" element={<FixedCommitmentsPage />} />
             <Route path="/dashboard-v4/categories" element={<CategoriesPage />} />
             <Route path="/dashboard-v4/settings" element={<SettingsPage />} />
             <Route path="/dashboard-v4/plan" element={<PlanPage />} />

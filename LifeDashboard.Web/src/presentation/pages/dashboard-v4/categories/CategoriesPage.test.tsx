@@ -127,6 +127,48 @@ describe('CategoriesPage category mutations', () => {
     return button;
   }
 
+  it('shows usage counts and sorts by count without changing the default order', async () => {
+    mocks.categories = [
+      {
+        id: 'dining-id',
+        name: 'Dining',
+        icon: '🍱',
+        bucketType: 1,
+        bucketTypeName: 'Living',
+        supportsExpense: true,
+        supportsIncome: false,
+        usageCount: 2,
+      },
+      {
+        id: 'books-id',
+        name: 'Books',
+        icon: '📚',
+        bucketType: 1,
+        bucketTypeName: 'Living',
+        supportsExpense: true,
+        supportsIncome: false,
+        usageCount: 5,
+      },
+    ];
+    await renderPage();
+
+    const categoryNames = () => Array.from(
+      container.querySelectorAll('.categories-page__name'),
+      (element) => element.textContent?.trim(),
+    );
+    expect(categoryNames()).toEqual(['🍱Dining', '📚Books']);
+    expect(container.textContent).toContain('本期使用次數：2 筆');
+    expect(container.textContent).toContain('本期使用次數：5 筆');
+
+    const sortSelect = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="分類排序"]',
+    );
+    expect(sortSelect).not.toBeNull();
+    setValue(sortSelect!, 'usageCount');
+
+    expect(categoryNames()).toEqual(['📚Books', '🍱Dining']);
+  });
+
   it('submits create fields through the create mutation', async () => {
     await renderPage();
 
@@ -168,6 +210,7 @@ describe('CategoriesPage category mutations', () => {
       bucketTypeName: 'Living',
       supportsExpense: true,
       supportsIncome: false,
+      usageCount: 0,
     }];
     await renderPage();
 
@@ -216,6 +259,7 @@ describe('CategoriesPage category mutations', () => {
       bucketTypeName: 'Living',
       supportsExpense: true,
       supportsIncome: false,
+      usageCount: 0,
     }];
     const nativeConfirm = vi.spyOn(window, 'confirm');
     await renderPage();
@@ -241,6 +285,7 @@ describe('CategoriesPage category mutations', () => {
       bucketTypeName: 'Living',
       supportsExpense: true,
       supportsIncome: false,
+      usageCount: 0,
     }];
     await renderPage();
 
@@ -273,6 +318,7 @@ describe('CategoriesPage category mutations', () => {
       bucketTypeName: 'Living',
       supportsExpense: true,
       supportsIncome: false,
+      usageCount: 0,
     }];
     mocks.deleteMutation.error = new ApiError({
       status: 409,

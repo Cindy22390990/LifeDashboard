@@ -14,11 +14,12 @@ public class FixedCommitment
         decimal monthlyAmount,
         CommitmentType commitmentType,
         DateOnly startMonth,
-        DateOnly? endMonth)
+        DateOnly? endMonth,
+        int? dueDay = null)
     {
         Id = Guid.NewGuid();
         UserId = userId;
-        UpdateDetails(name, monthlyAmount, commitmentType, startMonth, endMonth);
+        UpdateDetails(name, monthlyAmount, commitmentType, startMonth, endMonth, dueDay);
     }
 
     public Guid Id { get; private set; }
@@ -28,13 +29,15 @@ public class FixedCommitment
     public CommitmentType CommitmentType { get; private set; }
     public DateOnly StartMonth { get; private set; }
     public DateOnly? EndMonth { get; private set; }
+    public int? DueDay { get; private set; }
 
     public void UpdateDetails(
         string name,
         decimal monthlyAmount,
         CommitmentType commitmentType,
         DateOnly startMonth,
-        DateOnly? endMonth)
+        DateOnly? endMonth,
+        int? dueDay = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
@@ -67,10 +70,18 @@ public class FixedCommitment
             throw new ArgumentException("結束月份不可早於開始月份。", nameof(endMonth));
         }
 
+        if (dueDay is < 1 or > 31)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(dueDay),
+                "到期日必須介於 1 到 31。");
+        }
+
         Name = name;
         MonthlyAmount = monthlyAmount;
         CommitmentType = commitmentType;
         StartMonth = startMonth;
         EndMonth = endMonth;
+        DueDay = dueDay;
     }
 }

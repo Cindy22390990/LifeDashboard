@@ -1,4 +1,8 @@
 import type { DashboardV4HomeDto } from '../dto/homeDto';
+import type { DashboardSummaryDto } from '../dto/dashboardSummaryDto';
+import type { MonthlyReportDto } from '../dto/monthlyReportDto';
+import type { AccountBalanceTrendDto } from '../dto/accountBalanceTrendDto';
+import type { RadarStateDto } from '../../../domain/budgetRadar';
 import type {
   CreateTransactionRequest,
   QuickCreateTransactionRequest,
@@ -10,6 +14,22 @@ import type { MeAssetsDto } from '../dto/meAssetsDto';
 import type { AccountsReadDto } from '../dto/accountsReadDto';
 import type { CategoryReadItemDto } from '../dto/categoriesReadDto';
 import type {
+  FixedCommitmentReadDto,
+  FixedCommitmentSummaryDto,
+} from '../dto/fixedCommitmentsReadDto';
+import type { GoalReadDto } from '../dto/goalsReadDto';
+import type {
+  CreateGoalRequestDto,
+  GoalDepositRequestDto,
+  GoalPurchaseRequestDto,
+  UpdateGoalRequestDto,
+} from '../dto/goalsMutationDto';
+import type {
+  CreateFixedCommitmentRequestDto,
+  UpdateFixedCommitmentRequestDto,
+} from '../dto/fixedCommitmentMutationDto';
+import type {
+  CategoryMutationResponseDto,
   CreateCategoryRequestDto,
   UpdateCategoryRequestDto,
 } from '../dto/categoryMutationDto';
@@ -18,14 +38,31 @@ import type {
   CreateAccountRequestDto,
   UpdateAccountRequestDto,
 } from '../dto/accountMutationDto';
+import type {
+  PreferenceDto,
+  SetDefaultExpenseAccountRequestDto,
+} from '../dto/preferenceDto';
+
+export type ReportRangeType = 'Week' | 'Month' | 'HalfYear' | 'Year';
 
 export interface DashboardV4Client {
   getHome: () => Promise<DashboardV4HomeDto>;
+  getDashboardSummary: () => Promise<DashboardSummaryDto>;
+  getMonthlyReport: (year: number, month: number) => Promise<MonthlyReportDto>;
+  getReportRange: (
+    type: ReportRangeType,
+    date: string,
+  ) => Promise<MonthlyReportDto>;
+  getAccountBalanceTrend: (
+    type: ReportRangeType,
+    date: string,
+  ) => Promise<AccountBalanceTrendDto>;
+  getBudgetRadar: (currentDate: string) => Promise<RadarStateDto>;
   getTransactions: (
     filter: TransactionListFilter,
   ) => Promise<TransactionListResponseDto>;
   getMeAssets: () => Promise<MeAssetsDto>;
-  getAccounts: () => Promise<AccountsReadDto>;
+  getAccounts: (includeDisabled?: boolean) => Promise<AccountsReadDto>;
   getAccountDetails: (id: string) => Promise<AccountMutationResponseDto>;
   createAccount: (
     request: CreateAccountRequestDto,
@@ -34,10 +71,32 @@ export interface DashboardV4Client {
     id: string,
     request: UpdateAccountRequestDto,
   ) => Promise<void>;
+  deleteAccount: (id: string) => Promise<void>;
+  restoreAccount: (id: string) => Promise<void>;
+  getPreference: () => Promise<PreferenceDto>;
+  setDefaultExpenseAccount: (
+    request: SetDefaultExpenseAccountRequestDto,
+  ) => Promise<PreferenceDto>;
   getCategories: () => Promise<CategoryReadItemDto[]>;
+  getGoals: () => Promise<GoalReadDto[]>;
+  createGoal: (request: CreateGoalRequestDto) => Promise<GoalReadDto>;
+  updateGoal: (id: number, request: UpdateGoalRequestDto) => Promise<void>;
+  deleteGoal: (id: number) => Promise<void>;
+  depositGoal: (id: number, request: GoalDepositRequestDto) => Promise<GoalReadDto>;
+  purchaseGoal: (id: number, request: GoalPurchaseRequestDto) => Promise<GoalReadDto>;
+  getFixedCommitments: () => Promise<FixedCommitmentReadDto[]>;
+  getFixedCommitmentSummary: (month: string) => Promise<FixedCommitmentSummaryDto>;
+  createFixedCommitment: (
+    request: CreateFixedCommitmentRequestDto,
+  ) => Promise<FixedCommitmentReadDto>;
+  updateFixedCommitment: (
+    id: string,
+    request: UpdateFixedCommitmentRequestDto,
+  ) => Promise<void>;
+  deleteFixedCommitment: (id: string) => Promise<void>;
   createCategory: (
     request: CreateCategoryRequestDto,
-  ) => Promise<CategoryReadItemDto>;
+  ) => Promise<CategoryMutationResponseDto>;
   updateCategory: (
     id: string,
     request: UpdateCategoryRequestDto,
@@ -46,6 +105,7 @@ export interface DashboardV4Client {
   createTransaction: (
     request: CreateTransactionRequest,
   ) => Promise<TransactionItemDto>;
+  deleteTransaction: (id: string) => Promise<void>;
   quickCreate: (
     request: QuickCreateTransactionRequest,
   ) => Promise<TransactionListResponseDto['items'][number]>;

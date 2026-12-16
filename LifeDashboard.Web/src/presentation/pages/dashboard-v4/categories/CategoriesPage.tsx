@@ -12,6 +12,7 @@ import type { V4CategoryReadViewModel } from '../../../../mappers/dashboardV4';
 import './CategoriesPage.css';
 
 type CategoryFilter = 'all' | 'expense' | 'income';
+type CategorySort = 'default' | 'usageCount';
 
 interface CategoryDraft {
   name: string;
@@ -57,6 +58,7 @@ export function CategoriesPage() {
   const categoriesQuery = useCategoriesReadQuery();
   const categories = categoriesQuery.data ?? [];
   const [filter, setFilter] = useState<CategoryFilter>('all');
+  const [sort, setSort] = useState<CategorySort>('default');
   const [search, setSearch] = useState('');
   const [dialogState, setDialogState] = useState<CategoryDialogState | null>(null);
   const [categoryToDelete, setCategoryToDelete] =
@@ -77,6 +79,9 @@ export function CategoriesPage() {
 
     return matchesSearch && matchesType;
   });
+  if (sort === 'usageCount') {
+    visibleCategories.sort((left, right) => right.usageCount - left.usageCount);
+  }
   const closeDialog = () => {
     setDialogState(null);
     createCategoryMutation.reset();
@@ -190,15 +195,28 @@ export function CategoriesPage() {
             selected={filter === 'income'}
           />
         </div>
-        <label className="categories-page__search">
-          <span>搜尋分類名稱</span>
-          <input
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="輸入分類名稱"
-            type="search"
-            value={search}
-          />
-        </label>
+        <div className="categories-page__controls">
+          <label className="categories-page__search">
+            <span>搜尋分類名稱</span>
+            <input
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="輸入分類名稱"
+              type="search"
+              value={search}
+            />
+          </label>
+          <label className="categories-page__sort">
+            <span>排序</span>
+            <select
+              aria-label="分類排序"
+              onChange={(event) => setSort(event.target.value as CategorySort)}
+              value={sort}
+            >
+              <option value="default">原排序</option>
+              <option value="usageCount">本期使用次數（由多至少）</option>
+            </select>
+          </label>
+        </div>
       </DashboardCard>
       <DashboardCard id="category-list" title="分類清單">
         {categoriesQuery.isPending && (
@@ -257,7 +275,7 @@ export function CategoriesPage() {
                   現有 API 預算分類：
                   <span>{bucketTypeLabels[category.bucketTypeName] ?? '未識別'}</span>
                 </p>
-                <p>本期使用次數：API 尚未提供</p>
+                <p>本期使用次數：<span>{category.usageCount} 筆</span></p>
               </li>
             ))}
           </ul>

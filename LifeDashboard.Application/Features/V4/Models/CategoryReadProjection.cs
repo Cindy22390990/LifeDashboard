@@ -9,4 +9,5 @@ public sealed record CategoryReadProjection(
     BucketType BucketType,
     bool SupportsExpense,
     bool SupportsIncome,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    int UsageCount);

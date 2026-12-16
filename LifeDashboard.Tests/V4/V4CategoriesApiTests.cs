@@ -5,6 +5,7 @@ using LifeDashboard.Application.Features.V4.Dtos;
 using LifeDashboard.Application.Models.DTOs;
 using LifeDashboard.Domain.Entities;
 using LifeDashboard.Domain.Enums;
+using LifeDashboard.Domain.ValueObjects;
 using LifeDashboard.Infrastructure.Data;
 using LifeDashboard.Tests.Helpers;
 using Microsoft.AspNetCore.Http;
@@ -47,6 +48,7 @@ public sealed class V4CategoriesApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
             db.Users.Add(user);
+            db.SystemSettings.Add(CreateSetting(user.Id));
             db.Categories.Add(category);
             await db.SaveChangesAsync();
         }
@@ -67,6 +69,7 @@ public sealed class V4CategoriesApiTests
         Assert.True(item.SupportsExpense);
         Assert.False(item.SupportsIncome);
         Assert.NotEqual(default, item.CreatedAt);
+        Assert.Equal(0, item.UsageCount);
     }
 
     [Fact]
@@ -80,6 +83,7 @@ public sealed class V4CategoriesApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
             db.Users.Add(user);
+            db.SystemSettings.Add(CreateSetting(user.Id));
             await db.SaveChangesAsync();
         }
 
@@ -120,6 +124,7 @@ public sealed class V4CategoriesApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
             db.Users.AddRange(owner, otherUser);
+            db.SystemSettings.Add(CreateSetting(owner.Id));
             db.Categories.AddRange(ownerCategory, otherCategory);
             await db.SaveChangesAsync();
         }
@@ -133,6 +138,68 @@ public sealed class V4CategoriesApiTests
         Assert.NotNull(result);
         var item = Assert.Single(result);
         Assert.Equal(ownerCategory.Id, item.Id);
+    }
+
+    [Fact]
+    public async Task GetCategories_ShouldReturnUsageCountsForCurrentPayrollPeriod()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4CategoriesUsage", "test-hash");
+        const int payday = 15;
+        var setting = CreateSetting(user.Id, payday);
+        var (startDate, endDate) = GetCurrentBudgetPeriod(payday);
+        var account = new Account(user.Id, "Cash", AccountType.Cashflow, 100m);
+        var mostUsed = new Category(
+            user.Id,
+            "Most used",
+            "M",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
+        var lessUsed = new Category(
+            user.Id,
+            "Less used",
+            "L",
+            BucketType.Entertainment,
+            supportsExpense: true,
+            supportsIncome: false);
+        var unused = new Category(
+            user.Id,
+            "Unused",
+            "U",
+            BucketType.Savings,
+            supportsExpense: true,
+            supportsIncome: false);
+        var transactions = new[]
+        {
+            CreateTransaction(user.Id, account.Id, mostUsed.Id, startDate),
+            CreateTransaction(user.Id, account.Id, mostUsed.Id, endDate),
+            CreateTransaction(user.Id, account.Id, lessUsed.Id, startDate.AddDays(1)),
+            CreateTransaction(user.Id, account.Id, mostUsed.Id, startDate.AddDays(-1)),
+            CreateTransaction(user.Id, account.Id, lessUsed.Id, endDate.AddDays(1))
+        };
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+            db.Users.Add(user);
+            db.SystemSettings.Add(setting);
+            db.Accounts.Add(account);
+            db.Categories.AddRange(mostUsed, lessUsed, unused);
+            db.Transactions.AddRange(transactions);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.GetAsync("/api/categories");
+        var result = await response.Content.ReadFromJsonAsync<CategoryReadDto[]>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(result);
+        Assert.Equal(2, Assert.Single(result, item => item.Id == mostUsed.Id).UsageCount);
+        Assert.Equal(1, Assert.Single(result, item => item.Id == lessUsed.Id).UsageCount);
+        Assert.Equal(0, Assert.Single(result, item => item.Id == unused.Id).UsageCount);
     }
 
     [Fact]
@@ -227,6 +294,7 @@ public sealed class V4CategoriesApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
             db.Users.Add(user);
+            db.SystemSettings.Add(CreateSetting(user.Id));
             db.Categories.Add(category);
             await db.SaveChangesAsync();
         }
@@ -435,4 +503,50 @@ public sealed class V4CategoriesApiTests
         db.AddRange(entities);
         await db.SaveChangesAsync();
     }
+
+    private static SystemSetting CreateSetting(Guid userId, int payday = 1) =>
+        new(
+            userId,
+            "Test",
+            payday,
+            new AllocationRatio(25, 25, 25, 25));
+
+    private static (DateOnly StartDate, DateOnly EndDate) GetCurrentBudgetPeriod(
+        int payday)
+    {
+        var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+        var currentMonthPayday = GetPaydayDate(
+            currentDate.Year,
+            currentDate.Month,
+            payday);
+        var startDate = currentDate >= currentMonthPayday
+            ? currentMonthPayday
+            : GetPaydayDate(
+                currentDate.AddMonths(-1).Year,
+                currentDate.AddMonths(-1).Month,
+                payday);
+        var nextMonth = startDate.AddMonths(1);
+        var endDate = GetPaydayDate(nextMonth.Year, nextMonth.Month, payday)
+            .AddDays(-1);
+        return (startDate, endDate);
+    }
+
+    private static DateOnly GetPaydayDate(int year, int month, int payday) =>
+        new(year, month, Math.Min(payday, DateTime.DaysInMonth(year, month)));
+
+    private static TransactionEntity CreateTransaction(
+        Guid userId,
+        Guid accountId,
+        Guid categoryId,
+        DateOnly transactionDate) =>
+        new(
+            userId,
+            accountId,
+            10m,
+            TransactionType.Expense,
+            "Category usage",
+            transactionDate)
+        {
+            CategoryId = categoryId
+        };
 }

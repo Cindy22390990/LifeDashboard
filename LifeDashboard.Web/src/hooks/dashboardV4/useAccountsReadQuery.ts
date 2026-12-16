@@ -8,10 +8,10 @@ import {
   type V4AccountsReadViewModel,
 } from '../../mappers/dashboardV4';
 
-export function useAccountsReadQuery() {
+export function useAccountsReadQuery(includeDisabled = false) {
   return useQuery<AccountsReadDto, ApiError, V4AccountsReadViewModel>({
-    queryKey: dashboardV4Keys.accounts.all(),
-    queryFn: () => dashboardV4Client.getAccounts(),
+    queryKey: dashboardV4Keys.accounts.all(includeDisabled),
+    queryFn: () => dashboardV4Client.getAccounts(includeDisabled),
     select: mapV4AccountsRead,
   });
 }

@@ -5,8 +5,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dashboardV4Client } from '../../api/dashboardV4/dashboardV4Client';
 import { ApiError } from '../../api/dashboardV4/apiError';
-import type { CategoryReadItemDto } from '../../api/dashboard-v4/dto/categoriesReadDto';
-import type { CreateCategoryRequestDto } from '../../api/dashboard-v4/dto/categoryMutationDto';
+import type {
+  CategoryMutationResponseDto,
+  CreateCategoryRequestDto,
+} from '../../api/dashboard-v4/dto/categoryMutationDto';
 import { dashboardV4Keys } from '../../api/queryKeys';
 import { useCreateCategoryMutation } from './useCreateCategoryMutation';
 
@@ -23,7 +25,7 @@ const request: CreateCategoryRequestDto = {
   supportsIncome: false,
 };
 
-const createdCategory: CategoryReadItemDto = {
+const createdCategory: CategoryMutationResponseDto = {
   id: 'category-id',
   ...request,
   createdAt: '2026-12-04T00:00:00Z',
@@ -50,7 +52,7 @@ describe('useCreateCategoryMutation', () => {
       defaultOptions: { queries: { retry: false } },
     });
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
-    let submit: (() => Promise<CategoryReadItemDto>) | undefined;
+    let submit: (() => Promise<CategoryMutationResponseDto>) | undefined;
 
     function Probe() {
       const mutation = useCreateCategoryMutation();
@@ -69,7 +71,7 @@ describe('useCreateCategoryMutation', () => {
       );
     });
 
-    let result: CategoryReadItemDto | undefined;
+    let result: CategoryMutationResponseDto | undefined;
     await act(async () => {
       result = await submit?.();
     });
@@ -92,7 +94,7 @@ describe('useCreateCategoryMutation', () => {
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    let submit: (() => Promise<CategoryReadItemDto>) | undefined;
+    let submit: (() => Promise<CategoryMutationResponseDto>) | undefined;
 
     function Probe() {
       const mutation = useCreateCategoryMutation();
