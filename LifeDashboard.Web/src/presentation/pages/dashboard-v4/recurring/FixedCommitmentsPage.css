@@ -1,0 +1,121 @@
+.fixed-commitments-page__toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fixed-commitments-page__create-button,
+.fixed-commitments-page__edit-button,
+.fixed-commitments-page__delete-button,
+.fixed-commitments-dialog__actions button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fixed-commitments-page__create-button,
+.fixed-commitments-dialog__actions button[type='submit'] {
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+  color: var(--color-surface);
+}
+
+.fixed-commitments-page__item-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fixed-commitments-page__item-heading h3 {
+  margin: 0;
+}
+
+.fixed-commitments-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 48%);
+}
+
+.fixed-commitments-dialog {
+  width: min(100%, 460px);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.fixed-commitments-dialog__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.fixed-commitments-dialog__heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.fixed-commitments-dialog__heading button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.fixed-commitments-dialog__form {
+  display: grid;
+  gap: 16px;
+}
+
+.fixed-commitments-dialog__form > label {
+  display: grid;
+  gap: 7px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.fixed-commitments-dialog__form input,
+.fixed-commitments-dialog__form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.fixed-commitments-dialog__error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.fixed-commitments-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.fixed-commitments-dialog button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}

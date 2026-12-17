@@ -1,0 +1,43 @@
+.v4-reports-daily-trend {
+  display: grid;
+  gap: 14px;
+}
+
+.v4-reports-daily-trend__item {
+  display: grid;
+  grid-template-columns: minmax(56px, auto) minmax(48px, 1fr) max-content;
+  align-items: center;
+  gap: 12px;
+}
+
+.v4-reports-daily-trend__date {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.v4-reports-daily-trend__track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border-subtle);
+}
+
+.v4-reports-daily-trend__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-danger);
+}
+
+.v4-reports-daily-trend__amount {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .v4-reports-daily-trend__item {
+    gap: 8px;
+  }
+}

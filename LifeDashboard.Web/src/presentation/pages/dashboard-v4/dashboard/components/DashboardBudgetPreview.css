@@ -1,0 +1,15 @@
+.v4-dashboard-budget {
+  display: grid;
+  gap: 14px;
+}
+
+.v4-dashboard-budget > div span {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.v4-dashboard-budget p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}

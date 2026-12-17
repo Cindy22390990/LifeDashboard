@@ -1,0 +1,44 @@
+.v4-reports-comparison {
+  display: grid;
+  gap: 20px;
+}
+
+.v4-reports-comparison__item {
+  display: grid;
+  gap: 8px;
+}
+
+.v4-reports-comparison__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--color-text-secondary);
+}
+
+.v4-reports-comparison__heading strong {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.v4-reports-comparison__track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border-subtle);
+}
+
+.v4-reports-comparison__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.v4-reports-comparison__bar--income {
+  background: var(--color-success);
+}
+
+.v4-reports-comparison__bar--expense {
+  background: var(--color-danger);
+}
