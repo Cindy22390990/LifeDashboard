@@ -1,0 +1,25 @@
+.v4-dashboard-insight {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-surface-elevated);
+}
+
+.v4-dashboard-insight > span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text-h);
+  color: var(--color-canvas);
+  font-weight: 700;
+}
+
+.v4-dashboard-insight p {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}

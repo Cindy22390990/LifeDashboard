@@ -1,0 +1,43 @@
+.v4-reports-category-share {
+  display: grid;
+  gap: 16px;
+}
+
+.v4-reports-category-share__item {
+  display: grid;
+  gap: 8px;
+}
+
+.v4-reports-category-share__heading,
+.v4-reports-category-share__progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.v4-reports-category-share__heading strong,
+.v4-reports-category-share__progress strong {
+  color: var(--color-text-primary);
+}
+
+.v4-reports-category-share__heading span {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.v4-reports-category-share__track {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border-subtle);
+}
+
+.v4-reports-category-share__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-danger);
+}

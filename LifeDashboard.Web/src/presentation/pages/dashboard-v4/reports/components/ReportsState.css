@@ -1,0 +1,18 @@
+.v4-reports-state {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 16px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+}
+
+.v4-reports-state h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 18px;
+}
