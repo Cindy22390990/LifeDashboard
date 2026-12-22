@@ -27,10 +27,11 @@ public class BudgetRadarAssemblerTests
             new DateOnly(2026, 10, 5),
             new DateOnly(2026, 11, 4),
             periodIncome: 10_000m,
-            new BudgetExpenseSummary(3_000m, 600m, 250m),
+            new BudgetExpenseSummary(3_000m, 600m, 250m, 2),
             new GoalPurchaseAggregate(75m, 1),
             new[] { commitment });
         var dto = assembler.ToRadarStateDto(readModel);
+        var readDto = assembler.ToBudgetRadarReadDto(readModel);
 
         Assert.Equal(9_000m, readModel.Snapshot.TotalLivingBudget);
         Assert.Equal(6_000m, readModel.Snapshot.RemainingLivingBudget);
@@ -48,6 +49,42 @@ public class BudgetRadarAssemblerTests
         Assert.Equal(3, dto.RemainingDays);
         Assert.Equal(9_000m, dto.TotalLivingBudget);
         Assert.Equal(250m, dto.UncategorizedExpenseAmount);
+        Assert.Equal(new DateOnly(2026, 11, 2), readDto.AsOfDate);
+        Assert.Equal(new DateOnly(2026, 10, 5), readDto.PeriodStartDate);
+        Assert.Equal(new DateOnly(2026, 11, 4), readDto.PeriodEndDate);
+        Assert.Equal(10_000m, readDto.RecordedIncome);
+        Assert.Equal(1_000m, readDto.FixedCommitmentTotal);
+        Assert.Equal(3_000m, readDto.PeriodLivingExpense);
+        Assert.Equal(2, readDto.UncategorizedExpenseCount);
+        Assert.Equal(75m, readDto.GoalPurchaseExpenseTotal);
+        Assert.Equal(1, readDto.GoalPurchaseCount);
+        Assert.Single(readDto.ActiveFixedCommitments);
+        Assert.Equal(commitment.Id, readDto.ActiveFixedCommitments[0].Id);
+        Assert.Equal(
+            new[]
+            {
+                nameof(BudgetRadarReadDto.AsOfDate),
+                nameof(BudgetRadarReadDto.PeriodStartDate),
+                nameof(BudgetRadarReadDto.PeriodEndDate),
+                nameof(BudgetRadarReadDto.RecordedIncome),
+                nameof(BudgetRadarReadDto.FixedCommitmentTotal),
+                nameof(BudgetRadarReadDto.ActiveFixedCommitments),
+                nameof(BudgetRadarReadDto.PeriodLivingExpense),
+                nameof(BudgetRadarReadDto.UncategorizedExpenseCount),
+                nameof(BudgetRadarReadDto.GoalPurchaseExpenseTotal),
+                nameof(BudgetRadarReadDto.GoalPurchaseCount),
+                nameof(BudgetRadarReadDto.DailySafeLimit),
+                nameof(BudgetRadarReadDto.TodaySpent),
+                nameof(BudgetRadarReadDto.TodayRemaining),
+                nameof(BudgetRadarReadDto.RemainingDays),
+                nameof(BudgetRadarReadDto.TotalLivingBudget),
+                nameof(BudgetRadarReadDto.RemainingLivingBudget),
+                nameof(BudgetRadarReadDto.UncategorizedExpenseAmount)
+            }.OrderBy(name => name),
+            typeof(BudgetRadarReadDto).GetProperties()
+                .Where(property => property.DeclaringType == typeof(BudgetRadarReadDto))
+                .Select(property => property.Name)
+                .OrderBy(name => name));
         Assert.Equal(
             new[]
             {
@@ -74,7 +111,7 @@ public class BudgetRadarAssemblerTests
         var asOfDate = new DateOnly(2026, 11, 2);
         var periodStartDate = new DateOnly(2026, 10, 5);
         var periodEndDate = new DateOnly(2026, 11, 4);
-        var expenseSummary = new BudgetExpenseSummary(0m, 0m, 0m);
+        var expenseSummary = new BudgetExpenseSummary(0m, 0m, 0m, 0);
         var noCommitments = Array.Empty<FixedCommitment>();
 
         var unavailable = assembler.Assemble(

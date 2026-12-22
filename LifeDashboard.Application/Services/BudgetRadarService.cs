@@ -1,4 +1,5 @@
 using LifeDashboard.Application.Models.DTOs;
+using LifeDashboard.Application.Models.ReadModels;
 using LifeDashboard.Application.Repositories.Interfaces;
 using LifeDashboard.Application.Services.Interfaces;
 using LifeDashboard.Domain.Enums;
@@ -31,6 +32,22 @@ public class BudgetRadarService : IBudgetRadarService
         Guid userId,
         DateOnly currentDate)
     {
+        var readModel = await GetReadModelAsync(userId, currentDate);
+        return _budgetRadarAssembler.ToRadarStateDto(readModel);
+    }
+
+    public async Task<BudgetRadarReadDto> GetBudgetRadarReadAsync(
+        Guid userId,
+        DateOnly currentDate)
+    {
+        var readModel = await GetReadModelAsync(userId, currentDate);
+        return _budgetRadarAssembler.ToBudgetRadarReadDto(readModel);
+    }
+
+    private async Task<BudgetRadarReadModel> GetReadModelAsync(
+        Guid userId,
+        DateOnly currentDate)
+    {
         var setting = await _settingService.GetSettingAsync(userId);
         var period = GetBudgetPeriod(currentDate, setting.Payday);
 
@@ -56,7 +73,7 @@ public class BudgetRadarService : IBudgetRadarService
                 userId,
                 period.PayrollPeriodMonth);
 
-        var readModel = _budgetRadarAssembler.Assemble(
+        return _budgetRadarAssembler.Assemble(
             currentDate,
             period.StartDate,
             period.EndDate,
@@ -64,8 +81,6 @@ public class BudgetRadarService : IBudgetRadarService
             expenseSummary,
             goalPurchaseAggregate,
             commitments);
-
-        return _budgetRadarAssembler.ToRadarStateDto(readModel);
     }
 
     private static BudgetPeriod GetBudgetPeriod(DateOnly currentDate, int payday)

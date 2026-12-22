@@ -51,11 +51,15 @@ public sealed class BudgetRadarQueryRepository : IBudgetRadarQueryRepository
         var uncategorizedExpenseTotal = await expenses
             .Where(transaction => transaction.CategoryId == null)
             .SumAsync(transaction => (decimal?)transaction.Amount) ?? 0m;
+        var uncategorizedExpenseCount = await expenses
+            .Where(transaction => transaction.CategoryId == null)
+            .CountAsync();
 
         return new BudgetExpenseSummary(
             periodLivingExpense,
             todayLivingExpense,
-            uncategorizedExpenseTotal);
+            uncategorizedExpenseTotal,
+            uncategorizedExpenseCount);
     }
 
     public async Task<GoalPurchaseAggregate?> GetGoalPurchaseAggregateAsync(

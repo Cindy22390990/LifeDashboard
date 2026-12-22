@@ -2,7 +2,6 @@ import { formatSensitiveMoney } from '../../../../i18n/formatters';
 import { useBudgetRadarReadQuery } from '../../../../hooks/dashboardV4/useBudgetRadarReadQuery';
 import { DashboardCard } from '../../../components/dashboard-v4/common/DashboardCard';
 import { MetricCard } from '../../../components/dashboard-v4/common/MetricCard';
-import { ProgressBar } from '../../../components/dashboard-v4/common/ProgressBar';
 import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
 import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 
@@ -19,26 +18,24 @@ export function BudgetPage() {
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const isLoading = budgetRadarQuery.isLoading;
   const isEmpty = radarState
-    && radarState.totalLivingBudget === 0
-    && radarState.remainingLivingBudget === 0
+    && radarState.recordedIncome === 0
+    && radarState.fixedCommitmentTotal === 0
+    && radarState.periodLivingExpense === 0
     && radarState.todaySpent === 0
-    && radarState.todayRemaining === 0
-    && radarState.uncategorizedExpenseAmount === 0;
-  const usagePercentage = radarState
-    ? radarState.totalLivingBudget <= 0
-      ? 0
-      : (
-        (radarState.totalLivingBudget - radarState.remainingLivingBudget)
-        / radarState.totalLivingBudget
-      ) * 100
-    : null;
+    && radarState.uncategorizedExpenseAmount === 0
+    && radarState.uncategorizedExpenseCount === 0
+    && radarState.activeFixedCommitments.length === 0
+    && (radarState.goalPurchaseExpenseTotal === null
+      || radarState.goalPurchaseExpenseTotal === 0)
+    && (radarState.goalPurchaseCount === null
+      || radarState.goalPurchaseCount === 0);
   const formatMoney = (amount: number) =>
     formatSensitiveMoney(amount, 'zh-TW', isAmountHidden);
 
   return (
     <main className="v4-feature-page">
       <FeaturePageHeader
-        description="普通記帳模式為預設；此頁僅呈現既有 Budget Radar API 提供的真實摘要。"
+        description="此頁呈現 Budget Radar 已有資料來源的週期與交易摘要，不推算尚無資料來源的預算額度。"
         title="預算"
       />
       <div className="v4-feature-grid">
@@ -50,35 +47,37 @@ export function BudgetPage() {
             生活預算模式的啟用設定尚未提供；本頁不會切換或保存預算模式。
           </p>
           <p role="status">
-            發薪週期的起訖日期與月份切換尚未由 API 提供。下方 Radar 數據依今天所屬週期計算。
+            本期週期：{radarState
+              ? `${radarState.periodStartDate} ~ ${radarState.periodEndDate}`
+              : '—'}
           </p>
           <p role="status">
-            預期收入與固定支出明細尚未由 Radar API 回傳，因此不以估算數字呈現。
+            收入為週期內已記錄的收入交易，並非預期收入；不包含未配置的目標預留或計畫支出。
           </p>
         </DashboardCard>
         <DashboardCard id="budget-fund-breakdown" title="本期資金概覽">
           <div className="metric-card-grid">
             <MetricCard
-              description="Radar API 尚未提供收入明細。"
-              label="預期收入"
-              value="—"
+              description="依週期內已記錄的收入交易加總。"
+              label="已記錄收入"
+              value={radarState ? formatMoney(radarState.recordedIncome) : '—'}
             />
             <MetricCard
-              description="Radar API 尚未提供固定支出明細。"
-              label="固定支出"
-              value="—"
-            />
-            <MetricCard
-              description="Radar 回傳的本期生活預算總額。"
-              label="可支配生活預算"
+              description="依本期有效的固定支出記錄加總；這是承諾金額，不代表已付款。"
+              label="固定支出承諾額"
               value={radarState
-                ? formatMoney(radarState.totalLivingBudget)
+                ? formatMoney(radarState.fixedCommitmentTotal)
                 : '—'}
             />
             <MetricCard
-              description="目前沒有可用的資金明細。"
-              label="其他可用資金"
-              value="—"
+              description="僅計入本期已記錄、非 Goal Purchase 且分類為生活的交易；未分類與 Goal Purchase 支出另列。"
+              label="生活類已記錄支出"
+              value={radarState ? formatMoney(radarState.periodLivingExpense) : '—'}
+            />
+            <MetricCard
+              description="僅計入今日已記錄、非 Goal Purchase 且分類為生活的交易。"
+              label="今日生活類已記錄支出"
+              value={radarState ? formatMoney(radarState.todaySpent) : '—'}
             />
           </div>
         </DashboardCard>
@@ -96,53 +95,44 @@ export function BudgetPage() {
             <p role="status">尚無可用預算資料。</p>
           ) : (
             <>
+              <p role="status">
+                目前缺少目標預留與計畫支出的權威資料，因此不顯示可支配餘額、每日安全額度或預算健康判斷。
+              </p>
               <div className="metric-card-grid">
+                {radarState.goalPurchaseExpenseTotal !== null && (
+                  <MetricCard
+                    description="依本期實際連結至購物目標的支出交易加總；不是目標預留金額。"
+                    label="Goal Purchase 已記錄支出"
+                    value={formatMoney(radarState.goalPurchaseExpenseTotal)}
+                  />
+                )}
                 <MetricCard
-                  label="本期生活預算"
-                  value={formatMoney(radarState.totalLivingBudget)}
-                />
-                <MetricCard
-                  label="已使用生活支出"
-                  value={formatMoney(
-                    radarState.totalLivingBudget - radarState.remainingLivingBudget,
-                  )}
-                />
-                <MetricCard
-                  label="剩餘生活預算"
-                  value={formatMoney(radarState.remainingLivingBudget)}
-                />
-                <MetricCard
-                  label="使用比例"
-                  value={usagePercentage === null ? '—' : `${Math.round(usagePercentage)}%`}
-                />
-              </div>
-              {usagePercentage !== null && (
-                <ProgressBar label="預算使用比例" value={usagePercentage} />
-              )}
-              <h3>今日預算資訊</h3>
-              <div className="metric-card-grid">
-                <MetricCard
-                  label="今日安全額度"
-                  value={formatMoney(radarState.dailySafeLimit)}
-                />
-                <MetricCard
-                  label="今日已花"
-                  value={formatMoney(radarState.todaySpent)}
-                />
-                <MetricCard
-                  label="今日剩餘"
-                  value={formatMoney(radarState.todayRemaining)}
-                />
-                <MetricCard
-                  label="剩餘天數"
+                  label="剩餘週期天數"
                   value={`${radarState.remainingDays} 天`}
                 />
               </div>
-              {radarState.uncategorizedExpenseAmount > 0 ? (
+              {radarState.activeFixedCommitments.length > 0 && (
+                <>
+                  <h3>本期固定支出明細</h3>
+                  <ul>
+                    {radarState.activeFixedCommitments.map((commitment) => (
+                      <li key={commitment.id}>
+                        {commitment.name}：{formatMoney(commitment.monthlyAmount)}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {radarState.uncategorizedExpenseCount > 0 ? (
                 <p role="alert">
-                  有未分類支出：
+                  有
+                  {' '}
+                  {radarState.uncategorizedExpenseCount}
+                  {' '}
+                  筆未分類支出（
                   {' '}
                   {formatMoney(radarState.uncategorizedExpenseAmount)}
+                  ）
                 </p>
               ) : (
                 <p role="status">目前沒有未分類支出。</p>

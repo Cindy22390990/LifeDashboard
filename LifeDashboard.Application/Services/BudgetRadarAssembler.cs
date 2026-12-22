@@ -41,7 +41,8 @@ public sealed class BudgetRadarAssembler
 
         return new BudgetRadarReadModel(
             snapshot,
-            Array.AsReadOnly(commitmentDetails));
+            Array.AsReadOnly(commitmentDetails),
+            expenseSummary.UncategorizedExpenseCount);
     }
 
     public RadarStateDto ToRadarStateDto(BudgetRadarReadModel readModel)
@@ -57,5 +58,37 @@ public sealed class BudgetRadarAssembler
             RemainingLivingBudget = snapshot.RemainingLivingBudget,
             UncategorizedExpenseAmount = snapshot.UncategorizedExpenseTotal
         };
+    }
+
+    public BudgetRadarReadDto ToBudgetRadarReadDto(BudgetRadarReadModel readModel)
+    {
+        var snapshot = readModel.Snapshot;
+        var radarState = ToRadarStateDto(readModel);
+
+        return new BudgetRadarReadDto(
+            snapshot.AsOfDate,
+            snapshot.PeriodStartDate,
+            snapshot.PeriodEndDate,
+            snapshot.PeriodIncome,
+            snapshot.FixedCommitmentTotal,
+            readModel.ActiveCommitments
+                .Select(commitment => new BudgetRadarFixedCommitmentDto(
+                    commitment.Id,
+                    commitment.Name,
+                    commitment.MonthlyAmount,
+                    commitment.StartMonth,
+                    commitment.EndMonth))
+                .ToArray(),
+            snapshot.PeriodLivingExpense,
+            readModel.UncategorizedExpenseCount,
+            snapshot.GoalPurchaseExpenseTotal,
+            snapshot.GoalPurchaseCount,
+            radarState.DailySafeLimit,
+            radarState.TodaySpent,
+            radarState.TodayRemaining,
+            radarState.RemainingDays,
+            radarState.TotalLivingBudget,
+            radarState.RemainingLivingBudget,
+            radarState.UncategorizedExpenseAmount);
     }
 }

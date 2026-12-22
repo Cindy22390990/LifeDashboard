@@ -4,4 +4,5 @@ namespace LifeDashboard.Application.Models.ReadModels;
 
 public sealed record BudgetRadarReadModel(
     BudgetSnapshot Snapshot,
-    IReadOnlyList<FixedCommitmentDetailReadModel> ActiveCommitments);
+    IReadOnlyList<FixedCommitmentDetailReadModel> ActiveCommitments,
+    int UncategorizedExpenseCount);

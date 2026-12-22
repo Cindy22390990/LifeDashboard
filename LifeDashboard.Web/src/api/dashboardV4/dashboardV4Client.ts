@@ -8,7 +8,7 @@ import type { DashboardV4HomeDto } from '../dashboard-v4/dto/homeDto';
 import type { DashboardSummaryDto } from '../dashboard-v4/dto/dashboardSummaryDto';
 import type { MonthlyReportDto } from '../dashboard-v4/dto/monthlyReportDto';
 import type { AccountBalanceTrendDto } from '../dashboard-v4/dto/accountBalanceTrendDto';
-import type { RadarStateDto } from '../../domain/budgetRadar';
+import type { BudgetRadarReadDto } from '../dashboard-v4/dto/budgetRadarReadDto';
 import type { MeAssetsDto } from '../dashboard-v4/dto/meAssetsDto';
 import type { AccountsReadDto } from '../dashboard-v4/dto/accountsReadDto';
 import type { CategoryReadItemDto } from '../dashboard-v4/dto/categoriesReadDto';
@@ -87,7 +87,7 @@ export const dashboardV4Client: DashboardV4Client = {
 
   getBudgetRadar: (currentDate: string) =>
     request(() =>
-      http.get<RadarStateDto>('/budget/radar', {
+      http.get<BudgetRadarReadDto>('/budget/radar', {
         params: { currentDate },
       }),
     ),

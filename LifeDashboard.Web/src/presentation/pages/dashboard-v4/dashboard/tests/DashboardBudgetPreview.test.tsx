@@ -12,13 +12,13 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
 });
 
 const previewData: DashboardBudgetPreviewData = {
-  remainingLivingBudget: 'NT$600',
-  dailySafeLimit: 'NT$100',
+  periodLabel: '2026-12-05 ~ 2027-01-04',
+  recordedIncome: 'NT$1,200',
+  fixedCommitmentTotal: 'NT$200',
+  periodLivingExpense: 'NT$300',
   todaySpent: 'NT$50',
-  todayRemaining: 'NT$50',
-  remainingDays: 6,
-  usagePercentage: 40,
-  usagePercentageAriaValue: 40,
+  uncategorizedExpenseCount: 1,
+  goalPurchaseExpenseTotal: 'NT$75',
 };
 
 describe('DashboardBudgetPreview', () => {
@@ -53,8 +53,12 @@ describe('DashboardBudgetPreview', () => {
     });
 
     expect(page.textContent).toContain('預算預覽');
-    expect(page.textContent).toContain('NT$600');
-    expect(page.querySelector('[aria-valuenow="40"]')).not.toBeNull();
+    expect(page.textContent).toContain('NT$1,200');
+    expect(page.textContent).toContain('生活類已記錄支出');
+    expect(page.textContent).toContain('不能代表可支配餘額');
+    expect(page.textContent).toContain('固定支出是本期有效記錄的承諾金額，不代表已付款');
+    expect(page.textContent).toContain('未分類與 Goal Purchase 支出另列');
+    expect(page.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it('renders loading state', () => {

@@ -6,6 +6,7 @@ import type {
   CreateCategoryRequestDto,
 } from '../../api/dashboard-v4/dto/categoryMutationDto';
 import { dashboardV4Keys } from '../../api/queryKeys';
+import { invalidateBudgetRadarQueries } from './invalidateAfterTransactionWrite';
 
 export function useCreateCategoryMutation() {
   const queryClient = useQueryClient();
@@ -17,8 +18,11 @@ export function useCreateCategoryMutation() {
   >({
     mutationFn: (request) => dashboardV4Client.createCategory(request),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: dashboardV4Keys.categories.all(),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: dashboardV4Keys.categories.all(),
+        }),
+        invalidateBudgetRadarQueries(queryClient),
+      ]),
   });
 }
