@@ -59,7 +59,7 @@ describe('useUpdateGoalMutation', () => {
     });
   }
 
-  it('calls the V4 client with the Update payload and invalidates only Goals', async () => {
+  it('calls the V4 client with the Update payload and invalidates goals and budget radar', async () => {
     const updateGoal = vi
       .spyOn(dashboardV4Client, 'updateGoal')
       .mockResolvedValue(undefined);
@@ -85,9 +85,12 @@ describe('useUpdateGoalMutation', () => {
       goalType: 1,
       note: 'Updated note',
     });
-    expect(invalidateQueries).toHaveBeenCalledTimes(1);
+    expect(invalidateQueries).toHaveBeenCalledTimes(2);
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: dashboardV4Keys.plan.goals(),
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: dashboardV4Keys.budget.radarAll(),
     });
   });
 
@@ -102,6 +105,7 @@ describe('useUpdateGoalMutation', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     let submit:
       | ((id: number, body: UpdateGoalRequestDto) => Promise<void>)
       | undefined;
@@ -119,5 +123,6 @@ describe('useUpdateGoalMutation', () => {
     });
 
     expect(caughtError).toBe(apiError);
+    expect(invalidateQueries).not.toHaveBeenCalled();
   });
 });

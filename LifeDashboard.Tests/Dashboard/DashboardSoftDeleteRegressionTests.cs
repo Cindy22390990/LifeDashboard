@@ -20,6 +20,8 @@ public class DashboardSoftDeleteRegressionTests
         using var factory = new CustomWebApplicationFactory();
         await factory.InitializeDatabaseAsync();
 
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
         var user = new User($"DashboardSoftDelete-{Guid.NewGuid():N}", "test-hash");
         var account = new Account(
             user.Id,
@@ -33,8 +35,8 @@ public class DashboardSoftDeleteRegressionTests
             BucketType.Living,
             supportsExpense: true,
             supportsIncome: false);
-        var activeTransaction = CreateExpense(user.Id, account.Id, category, 1_000m);
-        var deletedTransaction = CreateExpense(user.Id, account.Id, category, 2_000m);
+        var activeTransaction = CreateExpense(user.Id, account.Id, category, 1_000m, today);
+        var deletedTransaction = CreateExpense(user.Id, account.Id, category, 2_000m, today);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -59,8 +61,7 @@ public class DashboardSoftDeleteRegressionTests
             "Bearer",
             CustomWebApplicationFactory.CreateJwt(user.Id));
 
-        var response = await client.GetAsync(
-            "/api/dashboard/summary?currentDate=2026-11-02");
+        var response = await client.GetAsync("/api/dashboard/summary");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -75,7 +76,8 @@ public class DashboardSoftDeleteRegressionTests
         Guid userId,
         Guid accountId,
         Category category,
-        decimal amount)
+        decimal amount,
+        DateOnly transactionDate)
     {
         return new TransactionEntity(
             userId,
@@ -83,7 +85,7 @@ public class DashboardSoftDeleteRegressionTests
             amount,
             TransactionType.Expense,
             category.Name,
-            new DateOnly(2026, 11, 2))
+            transactionDate)
         {
             CategoryId = category.Id,
             CategoryEntity = category

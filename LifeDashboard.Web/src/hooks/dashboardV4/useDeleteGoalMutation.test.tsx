@@ -27,7 +27,7 @@ describe('useDeleteGoalMutation', () => {
     vi.restoreAllMocks();
   });
 
-  it('deletes the goal and invalidates only the Goals query', async () => {
+  it('deletes the goal and invalidates goals summary and budget radar queries', async () => {
     const deleteGoal = vi.spyOn(dashboardV4Client, 'deleteGoal').mockResolvedValue();
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -57,9 +57,12 @@ describe('useDeleteGoalMutation', () => {
     });
 
     expect(deleteGoal).toHaveBeenCalledWith(goalId);
-    expect(invalidateQueries).toHaveBeenCalledTimes(1);
+    expect(invalidateQueries).toHaveBeenCalledTimes(2);
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: dashboardV4Keys.plan.goals(),
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: dashboardV4Keys.budget.radarAll(),
     });
   });
 
@@ -74,6 +77,7 @@ describe('useDeleteGoalMutation', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     let submit: (() => Promise<void>) | undefined;
 
     function Probe() {
@@ -103,5 +107,6 @@ describe('useDeleteGoalMutation', () => {
     });
 
     expect(caughtError).toBe(apiError);
+    expect(invalidateQueries).not.toHaveBeenCalled();
   });
 });

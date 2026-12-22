@@ -20,6 +20,9 @@ public class DashboardPhase5ReadModelTests
         using var factory = new CustomWebApplicationFactory();
         await factory.InitializeDatabaseAsync();
 
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var previousMonth = today.AddMonths(-1);
+
         var user = new User($"DashboardPhase5-{Guid.NewGuid():N}", "test-hash");
         var otherUser = new User($"DashboardPhase5Other-{Guid.NewGuid():N}", "test-hash");
         var userAccount = new Account(
@@ -54,33 +57,33 @@ public class DashboardPhase5ReadModelTests
 
         var activeTransactions = new[]
         {
-            CreateTransaction(user.Id, userAccount.Id, TransactionType.Income, 1_000m, new DateOnly(2026, 11, 1)),
-            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 10m, new DateOnly(2026, 11, 2), category),
-            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 20m, new DateOnly(2026, 11, 3), category),
-            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 30m, new DateOnly(2026, 11, 4), category),
-            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 40m, new DateOnly(2026, 11, 5), category),
-            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 50m, new DateOnly(2026, 11, 6), category),
-            CreateTransaction(user.Id, userAccount.Id, TransactionType.Income, 5_000m, new DateOnly(2026, 12, 1))
+            CreateTransaction(user.Id, userAccount.Id, TransactionType.Income, 1_000m, today),
+            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 10m, today, category),
+            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 20m, today, category),
+            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 30m, today, category),
+            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 40m, today, category),
+            CreateTransaction(user.Id, userAccount.Id, TransactionType.Expense, 50m, today, category),
+            CreateTransaction(user.Id, userAccount.Id, TransactionType.Income, 5_000m, previousMonth)
         };
         var deletedExpense = CreateTransaction(
             user.Id,
             userAccount.Id,
             TransactionType.Expense,
             888m,
-            new DateOnly(2026, 11, 30),
+            today,
             category);
         var deletedIncome = CreateTransaction(
             user.Id,
             userAccount.Id,
             TransactionType.Income,
             9_999m,
-            new DateOnly(2026, 11, 29));
+            today);
         var otherUserExpense = CreateTransaction(
             otherUser.Id,
             otherUserAccount.Id,
             TransactionType.Expense,
             600m,
-            new DateOnly(2026, 11, 8),
+            today,
             new Category(
                 otherUser.Id,
                 "Other food",
@@ -121,8 +124,7 @@ public class DashboardPhase5ReadModelTests
             "Bearer",
             CustomWebApplicationFactory.CreateJwt(user.Id));
 
-        var response = await client.GetAsync(
-            "/api/dashboard/summary?currentDate=2026-11-10");
+        var response = await client.GetAsync("/api/dashboard/summary");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
