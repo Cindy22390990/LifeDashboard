@@ -464,10 +464,12 @@ await foreach (var product in products)
 ```json
 {
   "ConnectionStrings": {
-    "Default": "Server=localhost;Database=MyDb;User Id=sa;Password=xxx;TrustServerCertificate=True;Min Pool Size=5;Max Pool Size=100;Connection Timeout=30;"
+    "Default": "Server=<server>;Database=<database>;User Id=<user>;Password=<password>;"
   }
 }
 ```
+
+This is a placeholder example. Never commit real credentials.
 
 ## Common Patterns
 
