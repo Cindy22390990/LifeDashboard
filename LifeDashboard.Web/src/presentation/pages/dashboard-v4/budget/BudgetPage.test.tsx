@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dashboardV4Client } from '../../../../api/dashboardV4/dashboardV4Client';
 import { ApiError } from '../../../../api/dashboardV4/apiError';
-import type { RadarStateDto } from '../../../../domain/budgetRadar';
+import type { BudgetRadarReadDto } from '../../../../api/dashboard-v4/dto/budgetRadarReadDto';
 import { BudgetPage } from './BudgetPage';
 
 Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
@@ -14,7 +14,7 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
   value: true,
 });
 
-const radarState: RadarStateDto = {
+const radarState: BudgetRadarReadDto = {
   dailySafeLimit: 100,
   todaySpent: 20,
   todayRemaining: 80,
@@ -22,6 +22,16 @@ const radarState: RadarStateDto = {
   totalLivingBudget: 1000,
   remainingLivingBudget: 800,
   uncategorizedExpenseAmount: 0,
+  asOfDate: '2026-12-08',
+  periodStartDate: '2026-12-05',
+  periodEndDate: '2027-01-04',
+  recordedIncome: 1000,
+  fixedCommitmentTotal: 200,
+  activeFixedCommitments: [],
+  periodLivingExpense: 200,
+  uncategorizedExpenseCount: 0,
+  goalPurchaseExpenseTotal: null,
+  goalPurchaseCount: null,
 };
 
 describe('BudgetPage', () => {
@@ -57,7 +67,7 @@ describe('BudgetPage', () => {
     return queryClient;
   }
 
-  it('renders Radar values from the query and requests the local current date', async () => {
+  it('renders sourced period and transaction values and requests the local current date', async () => {
     const getBudgetRadar = vi
       .spyOn(dashboardV4Client, 'getBudgetRadar')
       .mockResolvedValue(radarState);
@@ -65,8 +75,12 @@ describe('BudgetPage', () => {
     await renderPage();
 
     await vi.waitFor(() => {
-      expect(container.textContent).toContain('剩餘生活預算');
-      expect(container.textContent).toContain('$800.00');
+      expect(container.textContent).toContain('已記錄收入');
+      expect(container.textContent).toContain('$1,000.00');
+      expect(container.textContent).toContain('2026-12-05 ~ 2027-01-04');
+      expect(container.textContent).toContain('不顯示可支配餘額');
+      expect(container.textContent).toContain('承諾金額，不代表已付款');
+      expect(container.textContent).toContain('未分類與 Goal Purchase 支出另列');
     });
 
     const today = new Date();

@@ -23,7 +23,6 @@ import {
   type DashboardBudgetPreviewData,
 } from './components/DashboardBudgetPreview';
 import { getDashboardAccountTypeLabel } from './utils/dashboardAccountCalculations';
-import { getDashboardBudgetUsagePercentage } from './utils/dashboardBudgetCalculations';
 import { calculateGoalProgress } from './utils/dashboardGoalCalculations';
 import { getLeadingExpenseCategory } from './utils/dashboardInsightsCalculations';
 import { flattenTransactionPages } from './utils/dashboardTransactionCalculations';
@@ -146,21 +145,21 @@ export default function DashboardPage() {
   const accountsQuery = useAccountsReadQuery();
   const budgetRadarQuery = useBudgetRadarReadQuery(currentDate);
   const radarState = budgetRadarQuery.data;
-  const budgetUsagePercentage = radarState
-    ? getDashboardBudgetUsagePercentage(
-        radarState.totalLivingBudget,
-        radarState.remainingLivingBudget,
-      )
-    : 0;
   const budgetPreviewData: DashboardBudgetPreviewData | undefined = radarState
     ? {
-        remainingLivingBudget: formatSensitiveMoney(
-          radarState.remainingLivingBudget,
+        periodLabel: `${radarState.periodStartDate} ~ ${radarState.periodEndDate}`,
+        recordedIncome: formatSensitiveMoney(
+          radarState.recordedIncome,
           'zh-TW',
           isAmountHidden,
         ),
-        dailySafeLimit: formatSensitiveMoney(
-          radarState.dailySafeLimit,
+        fixedCommitmentTotal: formatSensitiveMoney(
+          radarState.fixedCommitmentTotal,
+          'zh-TW',
+          isAmountHidden,
+        ),
+        periodLivingExpense: formatSensitiveMoney(
+          radarState.periodLivingExpense,
           'zh-TW',
           isAmountHidden,
         ),
@@ -169,22 +168,32 @@ export default function DashboardPage() {
           'zh-TW',
           isAmountHidden,
         ),
-        todayRemaining: formatSensitiveMoney(
-          radarState.todayRemaining,
-          'zh-TW',
-          isAmountHidden,
-        ),
-        remainingDays: radarState.remainingDays,
-        usagePercentage: budgetUsagePercentage,
-        usagePercentageAriaValue: Math.round(budgetUsagePercentage),
+        uncategorizedExpenseCount: radarState.uncategorizedExpenseCount,
+        ...(radarState.goalPurchaseExpenseTotal !== null
+          ? {
+              goalPurchaseExpenseTotal: formatSensitiveMoney(
+                radarState.goalPurchaseExpenseTotal,
+                'zh-TW',
+                isAmountHidden,
+              ),
+            }
+          : {}),
       }
     : undefined;
   const budgetErrorMessage = budgetRadarQuery.error?.detail;
-  const budgetHasData = Boolean(radarState);
-  const budgetHasBudget = Boolean(
-    radarState && radarState.totalLivingBudget > 0,
+  const budgetIsEmpty = Boolean(
+    radarState
+    && radarState.recordedIncome === 0
+    && radarState.fixedCommitmentTotal === 0
+    && radarState.periodLivingExpense === 0
+    && radarState.todaySpent === 0
+    && radarState.uncategorizedExpenseCount === 0
+    && radarState.activeFixedCommitments.length === 0
+    && (radarState.goalPurchaseExpenseTotal === null
+      || radarState.goalPurchaseExpenseTotal === 0)
+    && (radarState.goalPurchaseCount === null
+      || radarState.goalPurchaseCount === 0),
   );
-  const budgetIsEmpty = budgetHasData && !budgetHasBudget;
   const accountsPreviewItems = (accountsQuery.data?.items ?? [])
     .slice(0, 3)
     .map((account) => ({

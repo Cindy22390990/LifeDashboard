@@ -200,7 +200,7 @@ public class BudgetRadarServiceTests
                 new DateOnly(2026, 10, 5),
                 new DateOnly(2026, 11, 4),
                 new DateOnly(2026, 11, 2)))
-            .ReturnsAsync(new BudgetExpenseSummary(300m, 0m, 0m));
+            .ReturnsAsync(new BudgetExpenseSummary(300m, 0m, 0m, 0));
 
         var result = await context.Service.GetRadarStateAsync(
             UserId,
@@ -233,7 +233,7 @@ public class BudgetRadarServiceTests
                 new DateOnly(2026, 10, 5),
                 new DateOnly(2026, 11, 4),
                 new DateOnly(2026, 11, 2)))
-            .ReturnsAsync(new BudgetExpenseSummary(0m, 0m, 125m));
+            .ReturnsAsync(new BudgetExpenseSummary(0m, 0m, 125m, 1));
 
         var result = await context.Service.GetRadarStateAsync(
             UserId,
@@ -269,7 +269,7 @@ public class BudgetRadarServiceTests
                 new DateOnly(2026, 10, 5),
                 new DateOnly(2026, 11, 4),
                 new DateOnly(2026, 11, 2)))
-            .ReturnsAsync(new BudgetExpenseSummary(200m, 0m, 0m));
+            .ReturnsAsync(new BudgetExpenseSummary(200m, 0m, 0m, 0));
 
         var result = await context.Service.GetRadarStateAsync(
             UserId,
@@ -317,7 +317,7 @@ public class BudgetRadarServiceTests
                 new DateOnly(2026, 11, 5),
                 new DateOnly(2026, 12, 4),
                 new DateOnly(2026, 11, 5)))
-            .ReturnsAsync(new BudgetExpenseSummary(75m, 75m, 0m));
+            .ReturnsAsync(new BudgetExpenseSummary(75m, 75m, 0m, 0));
 
         var result = await context.Service.GetRadarStateAsync(
             UserId,

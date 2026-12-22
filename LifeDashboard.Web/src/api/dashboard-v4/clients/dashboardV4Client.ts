@@ -2,7 +2,7 @@ import type { DashboardV4HomeDto } from '../dto/homeDto';
 import type { DashboardSummaryDto } from '../dto/dashboardSummaryDto';
 import type { MonthlyReportDto } from '../dto/monthlyReportDto';
 import type { AccountBalanceTrendDto } from '../dto/accountBalanceTrendDto';
-import type { RadarStateDto } from '../../../domain/budgetRadar';
+import type { BudgetRadarReadDto } from '../dto/budgetRadarReadDto';
 import type {
   CreateTransactionRequest,
   QuickCreateTransactionRequest,
@@ -57,7 +57,7 @@ export interface DashboardV4Client {
     type: ReportRangeType,
     date: string,
   ) => Promise<AccountBalanceTrendDto>;
-  getBudgetRadar: (currentDate: string) => Promise<RadarStateDto>;
+  getBudgetRadar: (currentDate: string) => Promise<BudgetRadarReadDto>;
   getTransactions: (
     filter: TransactionListFilter,
   ) => Promise<TransactionListResponseDto>;

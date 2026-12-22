@@ -18,8 +18,13 @@ public class BudgetRadarController : ControllerBase
         _budgetRadarService = budgetRadarService;
     }
 
+    /// <summary>Returns recorded Budget Radar data for the payday period containing the requested date.</summary>
     [HttpGet]
-    public async Task<ActionResult<RadarStateDto>> GetRadarState(
+    [ProducesResponseType(typeof(BudgetRadarReadDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<BudgetRadarReadDto>> GetRadarState(
         [FromQuery] DateOnly? currentDate)
     {
         if (!currentDate.HasValue)
@@ -30,7 +35,7 @@ public class BudgetRadarController : ControllerBase
         try
         {
             var userId = User.GetUserId();
-            return Ok(await _budgetRadarService.GetRadarStateAsync(userId, currentDate.Value));
+            return Ok(await _budgetRadarService.GetBudgetRadarReadAsync(userId, currentDate.Value));
         }
         catch (KeyNotFoundException exception)
         {

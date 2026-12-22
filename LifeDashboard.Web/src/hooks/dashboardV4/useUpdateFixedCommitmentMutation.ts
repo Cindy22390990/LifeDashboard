@@ -3,6 +3,7 @@ import { dashboardV4Client } from '../../api/dashboardV4/dashboardV4Client';
 import type { ApiError } from '../../api/dashboardV4/apiError';
 import type { UpdateFixedCommitmentRequestDto } from '../../api/dashboard-v4/dto/fixedCommitmentMutationDto';
 import { dashboardV4Keys } from '../../api/queryKeys';
+import { invalidateBudgetRadarQueries } from './invalidateAfterTransactionWrite';
 
 interface UpdateFixedCommitmentVariables {
   id: string;
@@ -16,8 +17,11 @@ export function useUpdateFixedCommitmentMutation() {
     mutationFn: ({ id, request }) =>
       dashboardV4Client.updateFixedCommitment(id, request),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: dashboardV4Keys.fixedCommitments.all(),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: dashboardV4Keys.fixedCommitments.all(),
+        }),
+        invalidateBudgetRadarQueries(queryClient),
+      ]),
   });
 }

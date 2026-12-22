@@ -22,6 +22,7 @@ namespace LifeDashboard.Infrastructure.Data
         public DbSet<FixedCommitment> FixedCommitments { get; set; }
         public DbSet<UserPreference> UserPreferences { get; set; }
         public DbSet<UserOnboarding> UserOnboardings { get; set; }
+        public DbSet<BudgetPlan> BudgetPlans { get; set; }
         // ====== 這是我們新增的 ======
         // 系統設定資料表
         public DbSet<SystemSetting> SystemSettings { get; set; }
@@ -230,6 +231,50 @@ namespace LifeDashboard.Infrastructure.Data
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
+            modelBuilder.Entity<BudgetPlan>(entity =>
+            {
+                entity.HasKey(plan => plan.Id);
+
+                entity.Property(plan => plan.UserId)
+                    .IsRequired();
+
+                entity.Property(plan => plan.StartDate)
+                    .IsRequired();
+
+                entity.Property(plan => plan.EndDate)
+                    .IsRequired();
+
+                entity.Property(plan => plan.BudgetLimit)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(plan => plan.Status)
+                    .IsRequired();
+
+                entity.Property(plan => plan.CreatedAt)
+                    .IsRequired();
+
+                entity.Property(plan => plan.UpdatedAt)
+                    .IsRequired();
+
+                entity.HasIndex(plan => new
+                {
+                    plan.UserId,
+                    plan.Status
+                });
+
+                entity.HasIndex(plan => new
+                {
+                    plan.UserId,
+                    plan.StartDate,
+                    plan.EndDate
+                });
+
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(plan => plan.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
         }
     }

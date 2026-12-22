@@ -52,7 +52,7 @@ public static class TestDataFactory
                 It.IsAny<DateOnly>(),
                 It.IsAny<DateOnly>(),
                 It.IsAny<DateOnly>()))
-            .ReturnsAsync(new BudgetExpenseSummary(0m, 0m, 0m));
+            .ReturnsAsync(new BudgetExpenseSummary(0m, 0m, 0m, 0));
         budgetRadarQueryRepository
             .Setup(repository => repository.GetGoalPurchaseAggregateAsync(
                 It.IsAny<Guid>(),

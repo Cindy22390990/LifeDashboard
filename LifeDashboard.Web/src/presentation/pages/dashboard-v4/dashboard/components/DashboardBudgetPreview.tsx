@@ -3,13 +3,13 @@ import './DashboardBudgetPreview.css';
 import './DashboardShared.css';
 
 export interface DashboardBudgetPreviewData {
-  remainingLivingBudget: string;
-  dailySafeLimit: string;
+  periodLabel: string;
+  recordedIncome: string;
+  fixedCommitmentTotal: string;
+  periodLivingExpense: string;
   todaySpent: string;
-  todayRemaining: string;
-  remainingDays: number;
-  usagePercentage: number;
-  usagePercentageAriaValue: number;
+  uncategorizedExpenseCount: number;
+  goalPurchaseExpenseTotal?: string;
 }
 
 interface DashboardBudgetPreviewProps {
@@ -54,33 +54,31 @@ export function DashboardBudgetPreview({
       ) : data ? (
         <div className="v4-dashboard-budget">
           <div>
-            <span>剩餘生活預算</span>
-            <strong>{data.remainingLivingBudget}</strong>
+            <span>本期週期</span>
+            <strong>{data.periodLabel}</strong>
           </div>
           <div>
-            <span>今日安全額度</span>
-            <strong>{data.dailySafeLimit}</strong>
+            <span>已記錄收入</span>
+            <strong>{data.recordedIncome}</strong>
           </div>
-          <div
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={data.usagePercentageAriaValue}
-            className="v4-dashboard-progress"
-            aria-label="本期預算使用進度"
-            role="progressbar"
-          >
-            <span style={{ width: `${data.usagePercentage}%` }} />
+          <div>
+            <span>固定支出承諾額</span>
+            <strong>{data.fixedCommitmentTotal}</strong>
           </div>
-          <p>
-            今日已花
-            {' '}
-            {data.todaySpent}
-            {' · 今日剩餘 '}
-            {data.todayRemaining}
-            {' · 本期剩餘 '}
-            {data.remainingDays}
-            {' 天'}
-          </p>
+          <div>
+            <span>生活類已記錄支出</span>
+            <strong>{data.periodLivingExpense}</strong>
+          </div>
+          {data.goalPurchaseExpenseTotal !== undefined && (
+            <div>
+              <span>Goal Purchase 已記錄支出</span>
+              <strong>{data.goalPurchaseExpenseTotal}</strong>
+            </div>
+          )}
+          <p>不含未配置的目標預留與計畫支出，不能代表可支配餘額。</p>
+          <p>固定支出是本期有效記錄的承諾金額，不代表已付款。</p>
+          <p>生活類支出僅計入非 Goal Purchase 且分類為 Living 的交易；未分類與 Goal Purchase 支出另列，不包含在此數字。</p>
+          <p>今日生活類已記錄支出：{data.todaySpent}；未分類支出：{data.uncategorizedExpenseCount} 筆</p>
         </div>
       ) : null}
     </section>

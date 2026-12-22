@@ -59,9 +59,23 @@ public class BudgetRadarApiTests
             "/api/budget/radar?currentDate=2026-11-02");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<RadarStateDto>();
+        var result = await response.Content.ReadFromJsonAsync<BudgetRadarReadDto>();
         result.Should().NotBeNull();
         result!.TotalLivingBudget.Should().Be(11_000m);
+        result.RecordedIncome.Should().Be(12_000m);
+        result.FixedCommitmentTotal.Should().Be(1_000m);
+        result.PeriodLivingExpense.Should().Be(3_000m);
+        result.UncategorizedExpenseCount.Should().Be(1);
+        result.PeriodStartDate.Should().Be(new DateOnly(2026, 10, 5));
+        result.PeriodEndDate.Should().Be(new DateOnly(2026, 11, 4));
+        result.ActiveFixedCommitments.Should().ContainSingle()
+            .Which.MonthlyAmount.Should().Be(1_000m);
+        result.GoalPurchaseExpenseTotal.Should().Be(0m);
+        result.GoalPurchaseCount.Should().Be(0);
+        var responseJson = await response.Content.ReadAsStringAsync();
+        responseJson.Should().NotContain("goalReservations");
+        responseJson.Should().NotContain("plannedExpenses");
+        responseJson.Should().NotContain("categoryBudgets");
         result.RemainingDays.Should().Be(3);
         result.DailySafeLimit.Should().Be(2_666.67m);
         result.TodaySpent.Should().Be(600m);

@@ -11,6 +11,11 @@ Accept: application/json
 @toAccountId = 00000000-0000-0000-0000-000000000002
 @accountId = 00000000-0000-0000-0000-000000000003
 
+### Get Budget Radar data for a payday period
+GET {{LifeDashboard.Api_HostAddress}}/api/budget/radar?currentDate=2026-12-17
+Authorization: Bearer {{token}}
+Accept: application/json
+
 ### Deposit funds into a goal
 POST {{LifeDashboard.Api_HostAddress}}/api/goals/{{goalId}}/deposit
 Authorization: Bearer {{token}}

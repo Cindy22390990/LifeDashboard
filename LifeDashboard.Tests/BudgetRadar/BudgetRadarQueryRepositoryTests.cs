@@ -104,6 +104,7 @@ public class BudgetRadarQueryRepositoryTests
         Assert.Equal(107m, expenseSummary.PeriodLivingExpense);
         Assert.Equal(47m, expenseSummary.TodayLivingExpense);
         Assert.Equal(25m, expenseSummary.UncategorizedExpenseTotal);
+        Assert.Equal(1, expenseSummary.UncategorizedExpenseCount);
         Assert.Equal(600m, purchaseAggregate.ExpenseTotal);
         Assert.Equal(2, purchaseAggregate.TransactionCount);
 

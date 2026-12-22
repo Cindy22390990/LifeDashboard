@@ -65,6 +65,8 @@ namespace LifeDashboard.Api
             builder.Services.AddScoped<IUserOnboardingRepository, UserOnboardingRepository>();
             builder.Services.AddScoped<ICategoryInitializationCoordinator, CategoryInitializationCoordinator>();
             builder.Services.AddScoped<IOnboardingOrchestrator, OnboardingOrchestrator>();
+            builder.Services.AddScoped<IBudgetPlanRepository, BudgetPlanRepository>();
+            builder.Services.AddScoped<IBudgetPlanService, BudgetPlanService>();
             builder.Services.AddScoped<IFixedCommitmentRepository, FixedCommitmentRepository>();
             builder.Services.AddScoped<IFixedCommitmentService, FixedCommitmentService>();
             builder.Services.AddScoped<IBudgetRadarService, BudgetRadarService>();
@@ -161,11 +163,17 @@ namespace LifeDashboard.Api
             var jwtSettings =
                 builder.Configuration.GetSection("JwtSettings");
 
-
             builder.Services.AddAuthentication(
                 JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
+                    var jwtSecretKey = jwtSettings["SecretKey"];
+                    if (string.IsNullOrWhiteSpace(jwtSecretKey))
+                    {
+                        throw new InvalidOperationException(
+                            "Missing required configuration 'JwtSettings:SecretKey'. " +
+                            "Set JwtSettings__SecretKey in the runtime environment.");
+                    }
 
                     options.TokenValidationParameters =
                         new TokenValidationParameters
@@ -176,9 +184,7 @@ namespace LifeDashboard.Api
 
                             IssuerSigningKey =
                                 new SymmetricSecurityKey(
-                                    Encoding.UTF8.GetBytes(
-                                        jwtSettings["SecretKey"]!
-                                    )
+                                    Encoding.UTF8.GetBytes(jwtSecretKey)
                                 ),
 
 
@@ -206,6 +212,10 @@ namespace LifeDashboard.Api
 
                 });
 
+            builder.Services
+                .AddOptions<JwtBearerOptions>(
+                    JwtBearerDefaults.AuthenticationScheme)
+                .ValidateOnStart();
 
             var app = builder.Build();
 

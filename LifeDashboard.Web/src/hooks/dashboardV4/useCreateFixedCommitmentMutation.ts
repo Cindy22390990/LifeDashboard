@@ -4,6 +4,7 @@ import type { ApiError } from '../../api/dashboardV4/apiError';
 import type { FixedCommitmentReadDto } from '../../api/dashboard-v4/dto/fixedCommitmentsReadDto';
 import type { CreateFixedCommitmentRequestDto } from '../../api/dashboard-v4/dto/fixedCommitmentMutationDto';
 import { dashboardV4Keys } from '../../api/queryKeys';
+import { invalidateBudgetRadarQueries } from './invalidateAfterTransactionWrite';
 
 export function useCreateFixedCommitmentMutation() {
   const queryClient = useQueryClient();
@@ -15,8 +16,11 @@ export function useCreateFixedCommitmentMutation() {
   >({
     mutationFn: (request) => dashboardV4Client.createFixedCommitment(request),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: dashboardV4Keys.fixedCommitments.all(),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: dashboardV4Keys.fixedCommitments.all(),
+        }),
+        invalidateBudgetRadarQueries(queryClient),
+      ]),
   });
 }

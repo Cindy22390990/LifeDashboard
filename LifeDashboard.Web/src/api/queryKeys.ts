@@ -47,8 +47,9 @@ export const dashboardV4Keys = {
       [...dashboardV4Keys.fixedCommitments.all(), 'summary', month] as const,
   },
   budget: {
+    radarAll: () => ['budgets', 'radar'] as const,
     radar: (currentDate: string) =>
-      ['budgets', 'radar', { currentDate }] as const,
+      [...dashboardV4Keys.budget.radarAll(), { currentDate }] as const,
   },
   plan: {
     budget: (year?: number, month?: number) =>
