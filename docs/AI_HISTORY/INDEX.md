@@ -2,6 +2,7 @@
 
 | ID | Date | AI | Topic | Branch | Commit | Files | Report |
 |----|------|----|-------|--------|--------|-------|--------|
+| AI-20261223-001-remove-v3-legacy-pages | 2026-12-23 | Copilot | remove-v3-legacy-pages | main | — | 8 | [AI-20261223-001-remove-v3-legacy-pages](REPORTS/AI-20261223-001-remove-v3-legacy-pages.md) |
 | AI-20261222-020-dapper-example-credential-placeholders | 2026-12-22 | Copilot | dapper-example-credential-placeholders | main | — | 4 | [AI-20261222-020-dapper-example-credential-placeholders](REPORTS/AI-20261222-020-dapper-example-credential-placeholders.md) |
 | AI-20261222-019-onboarding-status-jwt-verification | 2026-12-22 | Copilot | onboarding-status-jwt-verification | main | — | 3 | [AI-20261222-019-onboarding-status-jwt-verification](REPORTS/AI-20261222-019-onboarding-status-jwt-verification.md) |
 | AI-20261222-018-jwt-secret-startup-validation | 2026-12-22 | Copilot | jwt-secret-startup-validation | main | — | 5 | [AI-20261222-018-jwt-secret-startup-validation](REPORTS/AI-20261222-018-jwt-secret-startup-validation.md) |
