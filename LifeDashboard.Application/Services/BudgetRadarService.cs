@@ -83,7 +83,7 @@ public class BudgetRadarService : IBudgetRadarService
             commitments);
     }
 
-    private static BudgetPeriod GetBudgetPeriod(DateOnly currentDate, int payday)
+    internal static BudgetPeriod GetBudgetPeriod(DateOnly currentDate, int payday)
     {
         var currentMonthPayday = GetPaydayDate(currentDate.Year, currentDate.Month, payday);
 
@@ -109,7 +109,7 @@ public class BudgetRadarService : IBudgetRadarService
         return new DateOnly(year, month, day);
     }
 
-    private sealed record BudgetPeriod(
+    internal sealed record BudgetPeriod(
         DateOnly StartDate,
         DateOnly EndDate,
         DateOnly PayrollPeriodMonth);

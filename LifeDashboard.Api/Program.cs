@@ -70,6 +70,8 @@ namespace LifeDashboard.Api
             builder.Services.AddScoped<IFixedCommitmentRepository, FixedCommitmentRepository>();
             builder.Services.AddScoped<IFixedCommitmentService, FixedCommitmentService>();
             builder.Services.AddScoped<IBudgetRadarService, BudgetRadarService>();
+            builder.Services.AddScoped<ICategoryLimitService, CategoryLimitService>();
+            builder.Services.AddScoped<ILivingBudgetService, LivingBudgetService>();
             builder.Services.AddScoped<IBudgetRadarQueryRepository, BudgetRadarQueryRepository>();
             builder.Services.AddScoped<BudgetRadarAssembler>();
             builder.Services.AddScoped<IDashboardService, DashboardService>();

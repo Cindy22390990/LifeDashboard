@@ -55,8 +55,10 @@ public sealed class V4TransactionReader : IV4TransactionReader
 
         if (query.AccountId.HasValue)
         {
+            // 轉帳同時屬於轉出與轉入帳戶，兩邊的明細都要看得到。
             transactions = transactions.Where(transaction =>
-                transaction.AccountId == query.AccountId.Value);
+                transaction.AccountId == query.AccountId.Value ||
+                transaction.ToAccountId == query.AccountId.Value);
         }
 
         if (query.CategoryId.HasValue)

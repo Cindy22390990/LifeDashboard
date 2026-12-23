@@ -69,7 +69,8 @@ public sealed class V4HomeReader : IV4HomeReader
                 transaction.UserId == userId &&
                 transaction.TransactionDate >= accumulatedStart &&
                 transaction.TransactionDate <= yesterday &&
-                transaction.Type == TransactionType.Expense)
+                transaction.Type == TransactionType.Expense &&
+                transaction.FixedCommitmentId == null)
             .SumAsync(transaction => (decimal?)transaction.Amount, cancellationToken)
             ?? 0m;
 
@@ -78,7 +79,8 @@ public sealed class V4HomeReader : IV4HomeReader
             .Where(transaction =>
                 transaction.UserId == userId &&
                 transaction.TransactionDate == businessDate &&
-                transaction.Type == TransactionType.Expense)
+                transaction.Type == TransactionType.Expense &&
+                transaction.FixedCommitmentId == null)
             .SumAsync(transaction => (decimal?)transaction.Amount, cancellationToken)
             ?? 0m;
 
