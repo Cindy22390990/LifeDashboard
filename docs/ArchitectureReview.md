@@ -1,21 +1,26 @@
 # Architecture Review
 
-LifeDashboard V3 前端目前已完成高度解耦的架構：`MockDashboardDataSource → Mapper → IDashboardDataSource → useDashboardData() → ViewModel → Widgets`。這層邊界設計非常乾淨，成功將 UI 與資料來源隔離，使後續替換為真實後端 API 時，Presentation 層幾乎不需要更動。
+> **Status**: Historical / Superseded
+>
+> The V3 frontend route and data flow described here were removed during the V4 migration.
+> This review is retained as historical architecture evidence, not as the current implementation reference.
 
-然而，後端目前仍停留在以 `Account`、`Transaction`、`Goal` 為主的 CRUD 基礎上。若直接將現有 Entity 暴露給 Dashboard V3，將會導致嚴重的效能瓶頸、前端業務邏輯外洩以及領域邊界汙染。本報告將針對現況缺口、API 粒度、BFF 定位、多平台擴展性與實作路線進行全面評估。
+在 Dashboard V3 migration phase，前端曾採用高度解耦的架構：`MockDashboardDataSource → Mapper → IDashboardDataSource → useDashboardData() → ViewModel → Widgets`。當時這層邊界設計將 UI 與資料來源隔離，原規劃是後續替換為真實後端 API 時，Presentation 層幾乎不需要更動。
+
+然而，當時的後端仍主要以 `Account`、`Transaction`、`Goal` 為主的 CRUD 為基礎。若當時直接將現有 Entity 暴露給 Dashboard V3，將會導致嚴重的效能瓶頸、前端業務邏輯外洩以及領域邊界汙染。本報告記錄了當時對缺口、API 粒度、BFF 定位、多平台擴展性與實作路線的評估。
 
 ---
 
-# Current Assessment
+# Assessment at the Time
 
 ## 1. 現有 Backend 對 Dashboard V3 的支援度分析
 
-目前 Backend **不足以直接支援** Dashboard V3，必須透過 Application 層的 Query 與 Projection 補齊聚合邏輯。
+當時 Backend **不足以直接支援** Dashboard V3，需透過 Application 層的 Query 與 Projection 補齊聚合邏輯。
 
 | Widget | 所需資料 | 現有 Entity 支援度 | 缺口與處理方式 |
 | --- | --- | --- | --- |
 | **Hero Stats** | 總資產、今日花費、本月剩餘可用 | 部分支援 | 需跨 `Account` 加總餘額、篩選今日 `Transaction` 支出；「本月剩餘」缺乏預算基準，需依賴設定值或暫時以「本月收入 - 本月支出」推算。 |
-| **Budget Radar** | 本月已花費、預算上限、健康度狀態 (Safe/Warning/Exceeded) | **不支援** | 目前無 Budget Entity。已花費可由 `Transaction` 聚合，但上限與狀態門檻需由設定檔或暫存 Read Model 提供。 |
+| **Budget Radar** | 本月已花費、預算上限、健康度狀態 (Safe/Warning/Exceeded) | **不支援** | 當時尚無 Budget Entity。已花費可由 `Transaction` 聚合，但上限與狀態門檻需由設定檔或暫存 Read Model 提供。 |
 | **Goal Progress** | 目標名稱、目標金額、已存金額、百分比、剩餘金額 | 部分支援 | 依既有 ADR，`Goal.currentAmount` 非唯一真實來源。需透過 `GoalFundingSummary` Read Model 提供進度，不可由 Entity 即時掃描交易。 |
 | **Account Summary** | 活躍帳戶名稱、餘額、類型 | **高度支援** | 可直接從 `Account` 投影（Projection）出輕量摘要，過濾掉已封存帳戶。 |
 | **Recent Transactions** | 最新 5 筆交易（標題、副標題、分類、帳戶名、日期、金額） | **高度支援** | 需 Join `Transaction`、`Category`、`Account`，以 Projection 輸出扁平化列表。 |
@@ -31,10 +36,10 @@ Clean Architecture 嚴禁將 Domain Entity 直接回傳給 API，Dashboard 屬�
 
 ## 3. Budget Radar 是否應新增 Domain？
 
-**結論：目前不需要新增完整的 Budget Domain（`Budget`、`BudgetAllocation`、`BudgetSummary`）。**
+**當時的結論：不需要新增完整的 Budget Domain（`Budget`、`BudgetAllocation`、`BudgetSummary`）。**
 
-* **原因 1（避免過早複雜化）**：目前的優先級是打通 Dashboard V3 串接與 Goal Funding 模型。若現在引入完整的 Budget Domain，會立刻面臨「分類預算 vs. 總預算」、「週期重置」、「固定責任（Fixed Commitments）防重複計算」等複雜業務規則，拖慢整體進度。
-* **原因 2（MVP 替代方案）**：Dashboard V3 的 Budget Radar 只需要「本月總預算上限」與「本月累計支出」。現階段只需在 `UserSettings` 或輕量級設定中提供一個 `MonthlyBudgetLimit` 數值，由 Dashboard Query 層動態計算使用率與狀態即可。待未來進入「預算管理模組」開發時，再獨立建立 Budget Domain。
+* **原因 1（避免過早複雜化）**：當時的優先級是打通 Dashboard V3 串接與 Goal Funding 模型。若當時引入完整的 Budget Domain，會立刻面臨「分類預算 vs. 總預算」、「週期重置」、「固定責任（Fixed Commitments）防重複計算」等複雜業務規則，拖慢整體進度。
+* **原因 2（MVP 替代方案）**：當時的 V3 Budget Radar 設計只需要「本月總預算上限」與「本月累計支出」。當時提出的替代方案是在 `UserSettings` 或輕量級設定中提供 `MonthlyBudgetLimit`，由 Dashboard Query 層動態計算使用率與狀態；待未來進入「預算管理模組」開發時，再獨立建立 Budget Domain。
 
 ---
 

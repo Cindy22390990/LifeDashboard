@@ -115,8 +115,10 @@ but is a Home reader rather than a Budget-specific repository.
 ### Present but incomplete or legacy
 
 - `BudgetView` is a placeholder component used by the older Plan page.
-- `BudgetRadarWidget` remains in Legacy Dashboard V3, but the V3 API mapper
-  currently provides `budgetRadar: { status: 'pending' }`.
+- Historical evidence: During the V3 migration phase, `BudgetRadarWidget` was
+  part of the Legacy Dashboard V3 UI and the V3 API mapper supplied
+  `budgetRadar: { status: 'pending' }`. The page and mapper have since been
+  removed; this is not current frontend consumer evidence.
 - `BudgetRadarSummary` is not imported by application code and contains
   hard-coded illustrative status/progress data.
 - The older Zustand `useBudgetRadarStore` and its `BudgetRadarService` client
@@ -153,9 +155,10 @@ These are reference-search findings, not deletion recommendations:
 | `infrastructure/dashboard/mock/MockDashboardDataSource.ts` | No importer found; the mock Budget values flow only through this mock source and its mapper. |
 | `Application.Models.DTOs.DashboardSummaryDto` and `DashboardSummaryReadModel` | They are part of the registered/tested `DashboardService` path but are not returned by the current Dashboard Controller routes. Current `/api/dashboard/summary` returns the V4 `DashboardSummaryReadDto`, without Budget. |
 
-The Legacy Dashboard V3 `BudgetRadarWidget` is not classified as unreferenced:
-it is rendered by `DashboardV3Page`. Its current API mapper supplies a pending
-state, so it is connected UI without live Budget values on that data path.
+Historical evidence: During the V3 migration phase, `BudgetRadarWidget` was
+rendered by `DashboardV3Page`, and its API mapper supplied a pending state.
+The page and mapper have since been removed, so this is not evidence of a
+current frontend importer or consumer.
 
 ## 6. Answer: what is Budget actually missing?
 
@@ -165,7 +168,7 @@ state, so it is connected UI without live Budget values on that data path.
 | **Read Model** | A Radar snapshot/read model and V4 Home daily-budget projection exist. Dedicated category-progress, budget-configuration, and recommendation read models were not found. |
 | **DTO** | `RadarStateDto` and Home response budget fields exist. Dedicated category-limit/progress, setup, and recommendation DTOs were not found. |
 | **Repository** | A Radar query repository exists. No dedicated category-budget/configuration/recommendation repository was found. |
-| **UI** | The V4 Radar page and Dashboard preview are connected. The Plan `BudgetView` is placeholder; no connected category-limit, settings, or recommendation UI was found. Legacy V3 UI and orphan mock/store paths remain. |
+| **UI** | The V4 Radar page and Dashboard preview are connected. The Plan `BudgetView` is placeholder; no connected category-limit, settings, or recommendation UI was found. V3 UI components have since been removed; the previously identified mock/store artifacts remain separate cleanup candidates. |
 
 ## 7. Evidence paths
 

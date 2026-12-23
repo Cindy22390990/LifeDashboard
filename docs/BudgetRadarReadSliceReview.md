@@ -97,8 +97,8 @@ V4 BudgetPage / V4 DashboardPage
 3. **Uncategorized expense handling is incomplete.** The response has an amount only; the intent calls for a count and a path to resolve the attribution.
 4. **Category budget progress/settings/recommendations are absent.** No supporting category-budget read contract or data source was found in this path; the current UI correctly identifies these as unsupported.
 5. **Explicit cache invalidation is missing.** A successful transaction write does not currently invalidate the Radar query key, so already-mounted consumers can retain stale budget data until a later refetch.
-6. **Legacy presentation and mock artifacts remain.** The V4 Budget slice itself uses the real Radar endpoint, but the repository also contains:
-   - A V3 `BudgetRadarWidget` still rendered by `DashboardV3Page` at `/dashboard`; the V3 API mapper currently marks its Radar state as pending.
+6. **Historical V3 frontend references and mock artifacts.** The V4 Budget slice itself uses the real Radar endpoint. Historical evidence: During the V3 migration phase:
+   - `BudgetRadarWidget` was rendered by `DashboardV3Page`; the V3 API mapper marked its Radar state as pending. The page and mapper have since been removed, so this is not current frontend consumer evidence.
    - An older `BudgetRadarService` and Zustand `budgetRadarStore`; no active consumer of that store was found.
    - An older `BudgetRadarSummary` with a hard-coded illustrative gauge; no active consumer was found.
    - `mockDashboardData` with budget values and `MockDashboardDataSource`; the configured `/dashboard` route uses `apiDashboardDataSource`, not the mock source.
