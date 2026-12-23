@@ -8,7 +8,6 @@ import {
 import App from './App';
 import { useAuthStore } from './application/stores/authStore';
 import { apiDashboardDataSource } from './infrastructure/dashboard/api/ApiDashboardDataSource';
-import AccountPage from './presentation/pages/AccountPage';
 import DashboardV3Page from './presentation/pages/DashboardV3Page';
 import HomePage from './presentation/pages/HomePage';
 import PlanPage from './presentation/pages/PlanPage';
@@ -22,9 +21,7 @@ import { BudgetPage } from './presentation/pages/dashboard-v4/budget/BudgetPage'
 import { FixedCommitmentsPage } from './presentation/pages/dashboard-v4/recurring/FixedCommitmentsPage';
 import { CategoriesPage } from './presentation/pages/dashboard-v4/categories/CategoriesPage';
 import { SettingsPage } from './presentation/pages/dashboard-v4/settings/SettingsPage';
-import FixedCommitmentPage from './presentation/pages/FixedCommitmentPage';
 import LoginPage from './presentation/pages/LoginPage';
-import MonthlyReportPage from './presentation/pages/MonthlyReportPage';
 import RegisterPage from './presentation/pages/RegisterPage';
 import RequireAuth from './presentation/RequireAuth';
 import { RequireCategoryInitialization } from './presentation/guards/RequireCategoryInitialization';
@@ -105,13 +102,22 @@ export default function AuthApp() {
             />
             <Route element={<Dashboard />}>
               <Route index element={<Navigate to="/dashboard" replace />} />
-              <Route path="/responsibilities" element={<FixedCommitmentPage />} />
+              <Route
+                path="/responsibilities"
+                element={<Navigate to="/dashboard-v4/recurring" replace />}
+              />
               <Route
                 path="/goals"
                 element={<Navigate to="/dashboard-v4/goals" replace />}
               />
-              <Route path="/stats" element={<MonthlyReportPage />} />
-              <Route path="/accounts" element={<AccountPage />} />
+              <Route
+                path="/stats"
+                element={<Navigate to="/dashboard-v4/reports" replace />}
+              />
+              <Route
+                path="/accounts"
+                element={<Navigate to="/dashboard-v4/accounts" replace />}
+              />
             </Route>
           </Route>
         </Route>
