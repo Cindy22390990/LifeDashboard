@@ -9,6 +9,15 @@ import type { DashboardSummaryDto } from '../dashboard-v4/dto/dashboardSummaryDt
 import type { MonthlyReportDto } from '../dashboard-v4/dto/monthlyReportDto';
 import type { AccountBalanceTrendDto } from '../dashboard-v4/dto/accountBalanceTrendDto';
 import type { BudgetRadarReadDto } from '../dashboard-v4/dto/budgetRadarReadDto';
+import type {
+  EnableLivingBudgetRequestDto,
+  LivingBudgetReadDto,
+} from '../dashboard-v4/dto/livingBudgetDto';
+import type {
+  CategoryLimitSuggestionsDto,
+  CategoryLimitsReadDto,
+  UpdateCategoryLimitsRequestDto,
+} from '../dashboard-v4/dto/categoryLimitDto';
 import type { MeAssetsDto } from '../dashboard-v4/dto/meAssetsDto';
 import type { AccountsReadDto } from '../dashboard-v4/dto/accountsReadDto';
 import type { CategoryReadItemDto } from '../dashboard-v4/dto/categoriesReadDto';
@@ -40,6 +49,7 @@ import type {
 import type {
   PreferenceDto,
   SetDefaultExpenseAccountRequestDto,
+  SetDefaultExpenseCategoryRequestDto,
 } from '../dashboard-v4/dto/preferenceDto';
 import type {
   CreateTransactionRequest,
@@ -48,6 +58,7 @@ import type {
   TransactionListFilter,
   TransactionListResponseDto,
 } from '../dashboard-v4/dto/transactionDto';
+import type { SettingDto } from '../dashboard-v4/dto/settingDto';
 
 async function request<T>(operation: () => Promise<T>): Promise<T> {
   try {
@@ -84,6 +95,37 @@ export const dashboardV4Client: DashboardV4Client = {
         params: { type, date },
       }),
     ),
+
+  getCategoryLimits: (currentDate: string) =>
+    request(() =>
+      http.get<CategoryLimitsReadDto>('/budget/category-limits', {
+        params: { currentDate },
+      }),
+    ),
+
+  getCategoryLimitSuggestions: (currentDate: string) =>
+    request(() =>
+      http.get<CategoryLimitSuggestionsDto>(
+        '/budget/category-limits/suggestions',
+        { params: { currentDate } },
+      ),
+    ),
+
+  getLivingBudget: (currentDate: string, periodDate: string) =>
+    request(() =>
+      http.get<LivingBudgetReadDto>('/budget/living', {
+        params: { currentDate, periodDate },
+      }),
+    ),
+
+  enableLivingBudget: (body: EnableLivingBudgetRequestDto) =>
+    request(() => http.put<void>('/budget/living', body)),
+
+  disableLivingBudget: () =>
+    request(() => http.delete<void>('/budget/living')),
+
+  updateCategoryLimits: (body: UpdateCategoryLimitsRequestDto) =>
+    request(() => http.put<void>('/budget/category-limits', body)),
 
   getBudgetRadar: (currentDate: string) =>
     request(() =>
@@ -128,6 +170,12 @@ export const dashboardV4Client: DashboardV4Client = {
   restoreAccount: (id: string) =>
     request(() => http.put<void>(`/accounts/${id}/restore`)),
 
+  getSetting: () => request(() => http.get<SettingDto>('/Setting')),
+
+  createSetting: (body) => request(() => http.post<void>('/Setting', body)),
+
+  updateSetting: (body) => request(() => http.put<void>('/Setting', body)),
+
   getPreference: () =>
     request(() => http.get<PreferenceDto>('/preferences')),
 
@@ -135,6 +183,14 @@ export const dashboardV4Client: DashboardV4Client = {
     request(() =>
       http.put<PreferenceDto>(
         '/preferences/default-expense-account',
+        body,
+      ),
+    ),
+
+  setDefaultExpenseCategory: (body: SetDefaultExpenseCategoryRequestDto) =>
+    request(() =>
+      http.put<PreferenceDto>(
+        '/preferences/default-expense-category',
         body,
       ),
     ),
@@ -180,6 +236,16 @@ export const dashboardV4Client: DashboardV4Client = {
 
   deleteFixedCommitment: (id: string) =>
     request(() => http.delete<void>(`/fixed-commitments/${id}`)),
+
+  payFixedCommitment: (id: string, paymentDate: string) =>
+    request(() =>
+      http.post<void>(`/fixed-commitments/${id}/payments`, { paymentDate }),
+    ),
+
+  undoFixedCommitmentPayment: (id: string, month: string) =>
+    request(() =>
+      http.delete<void>(`/fixed-commitments/${id}/payments/${month}`),
+    ),
 
   createCategory: (body: CreateCategoryRequestDto) =>
     request(() =>

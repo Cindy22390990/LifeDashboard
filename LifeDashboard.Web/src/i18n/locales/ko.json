@@ -1,8 +1,8 @@
 {
   "privacy": {
     "display": "금액 보호 표시",
-    "hideAmounts": "금액 숨기기",
-    "showAmounts": "금액 표시"
+    "hideAmounts": "총자산 숨기기",
+    "showAmounts": "총자산 표시"
   },
   "common": {
     "viewAll": "모두 보기",
@@ -62,7 +62,12 @@
     }
   },
   "home": {
-    "todayTransactions": "오늘의 거래"
+    "todayTransactions": "오늘의 거래",
+    "safeToSpend": "오늘 쓸 수 있는 금액",
+    "overspent": "오늘 예산 초과",
+    "viewDetails": "자세히 보기",
+    "fixed": "고정 지출",
+    "quickAdd": "기록하기"
   },
   "calendar": {
     "activity": "활동",

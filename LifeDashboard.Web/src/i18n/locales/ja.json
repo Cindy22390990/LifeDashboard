@@ -1,8 +1,8 @@
 {
   "privacy": {
     "display": "プライバシー表示",
-    "hideAmounts": "金額を隠す",
-    "showAmounts": "金額を表示"
+    "hideAmounts": "総資産を隠す",
+    "showAmounts": "総資産を表示"
   },
   "common": {
     "viewAll": "すべて表示",
@@ -62,7 +62,12 @@
     }
   },
   "home": {
-    "todayTransactions": "今日の取引"
+    "todayTransactions": "今日の取引",
+    "safeToSpend": "今日使える金額",
+    "overspent": "今日の予算超過",
+    "viewDetails": "詳細を見る",
+    "fixed": "固定費",
+    "quickAdd": "記録する"
   },
   "calendar": {
     "activity": "アクティビティ",

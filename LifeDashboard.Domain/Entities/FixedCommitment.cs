@@ -31,6 +31,14 @@ public class FixedCommitment
     public DateOnly? EndMonth { get; private set; }
     public int? DueDay { get; private set; }
 
+    // 扣款帳戶；未設定時無法標記已繳納。
+    public Guid? AccountId { get; private set; }
+
+    public void SetAccount(Guid? accountId) => AccountId = accountId;
+
+    public bool IsActiveIn(DateOnly month) =>
+        StartMonth <= month && (EndMonth is null || EndMonth >= month);
+
     public void UpdateDetails(
         string name,
         decimal monthlyAmount,

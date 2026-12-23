@@ -52,7 +52,34 @@ public class Category
     public bool SupportsExpense { get; private set; }
     public bool SupportsIncome { get; private set; }
     public string? SourceTemplateKey { get; private set; }
+
+    // 每個預算週期的建議額度；null 代表不設個別上限。
+    public decimal? BudgetLimit { get; private set; }
+
+    // 只有歸屬為生活或娛樂的支出分類可以設定額度。
+    public bool SupportsBudgetLimit =>
+        SupportsExpense && BucketType is BucketType.Living or BucketType.Entertainment;
     public DateTime CreatedAt { get; private set; }
+
+    public void SetBudgetLimit(decimal? limit)
+    {
+        if (limit.HasValue)
+        {
+            if (!SupportsBudgetLimit)
+            {
+                throw new ArgumentException("只有歸屬為生活或娛樂的支出分類可以設定額度。");
+            }
+
+            if (limit <= 0
+                || limit > 9999999999999999.99m
+                || decimal.Round(limit.Value, 2) != limit)
+            {
+                throw new ArgumentException("分類額度必須大於 0，且最多 2 位小數。");
+            }
+        }
+
+        BudgetLimit = limit;
+    }
 
     public void UpdateDetails(
         string name,
@@ -91,5 +118,10 @@ public class Category
         BucketType = bucketType;
         SupportsExpense = supportsExpense;
         SupportsIncome = supportsIncome;
+
+        if (!SupportsBudgetLimit)
+        {
+            BudgetLimit = null;
+        }
     }
 }

@@ -1,8 +1,8 @@
 {
   "privacy": {
     "display": "隱私顯示",
-    "hideAmounts": "隱藏金額",
-    "showAmounts": "顯示金額"
+    "hideAmounts": "隱藏總資產",
+    "showAmounts": "顯示總資產"
   },
   "common": {
     "viewAll": "查看全部",
@@ -62,7 +62,12 @@
     }
   },
   "home": {
-    "todayTransactions": "今日交易"
+    "todayTransactions": "今日交易",
+    "safeToSpend": "今日可花",
+    "overspent": "今日已超支",
+    "viewDetails": "查看明細",
+    "fixed": "固定支出",
+    "quickAdd": "記一筆"
   },
   "calendar": {
     "activity": "活動",

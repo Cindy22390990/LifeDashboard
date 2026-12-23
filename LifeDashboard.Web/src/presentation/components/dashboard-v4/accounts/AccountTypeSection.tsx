@@ -2,8 +2,7 @@ import type {
   AccountViewModel,
   AccountViewModelType,
 } from '../../../pages/dashboard-v4/accounts/types';
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
-import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
+import { formatCurrency } from '../../../../i18n/formatters';
 import { AccountItem } from './AccountItem';
 import { AccountEmptyState } from './AccountEmptyState';
 
@@ -38,7 +37,6 @@ export function AccountTypeSection({
   onSetDefaultExpenseAccount,
   isLoading = false,
 }: AccountTypeSectionProps) {
-  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
 
   return (
     <section
@@ -49,7 +47,7 @@ export function AccountTypeSection({
       <div className="account-type-section__summary">
         <span>{accountCount} 個帳戶</span>
         <strong>
-          總額 {formatSensitiveMoney(totalBalance, 'zh-TW', isAmountHidden)}
+          總額 {formatCurrency(totalBalance, 'zh-TW')}
         </strong>
       </div>
       {isLoading ? (

@@ -1,7 +1,6 @@
 import type { TransactionDateGroupViewModel } from '../../../pages/dashboard-v4/transactions/types';
 import { TransactionItem } from './TransactionItem';
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
-import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
+import { formatCurrency } from '../../../../i18n/formatters';
 
 interface TransactionDateGroupProps {
   group: TransactionDateGroupViewModel;
@@ -12,7 +11,6 @@ export function TransactionDateGroup({
   group,
   onDelete,
 }: TransactionDateGroupProps) {
-  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const net = group.netAmount;
 
   return (
@@ -20,7 +18,7 @@ export function TransactionDateGroup({
       <header>
         <h2>{group.dateLabel}</h2>
         <strong className={net >= 0 ? 'is-positive' : 'is-negative'}>
-          淨額 {formatSensitiveMoney(net, 'zh-TW', isAmountHidden, {
+          淨額 {formatCurrency(net, 'zh-TW', {
             amountSign: net > 0 ? 'positive' : net < 0 ? 'negative' : undefined,
           })}
         </strong>

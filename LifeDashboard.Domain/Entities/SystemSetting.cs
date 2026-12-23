@@ -26,6 +26,11 @@ namespace LifeDashboard.Domain.Entities
         // 資產分配比例 (Value Object)
         public AllocationRatio Allocation { get; private set; } = null!;
 
+        // 生活預算模式的基準；兩者皆有值才算啟用，每個預算週期沿用。
+        public decimal? ExpectedMonthlyIncome { get; private set; }
+
+        public decimal? LivingBudgetLimit { get; private set; }
+
         // 建立時間
         public DateTime CreatedAtUtc { get; private set; } = DateTime.UtcNow;
         // 最後修改時間
@@ -62,6 +67,32 @@ namespace LifeDashboard.Domain.Entities
             Payday = newPayday;
             UpdatedAtUtc = DateTime.UtcNow;
         }
+
+        // 啟用或更新生活預算模式
+        public void EnableLivingBudget(decimal expectedMonthlyIncome, decimal livingBudgetLimit)
+        {
+            if (!IsValidAmount(expectedMonthlyIncome) || !IsValidAmount(livingBudgetLimit))
+            {
+                throw new ArgumentException("預期月收入與生活預算必須大於 0，且最多 2 位小數。");
+            }
+
+            ExpectedMonthlyIncome = expectedMonthlyIncome;
+            LivingBudgetLimit = livingBudgetLimit;
+            UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        // 停用生活預算模式，回到普通記帳模式
+        public void DisableLivingBudget()
+        {
+            ExpectedMonthlyIncome = null;
+            LivingBudgetLimit = null;
+            UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        private static bool IsValidAmount(decimal amount) =>
+            amount > 0
+            && amount <= 9999999999999999.99m
+            && decimal.Round(amount, 2) == amount;
 
         // 修改分配比例
         // 為什麼這樣設計：透過傳入已經驗證過 100% 的 AllocationRatio 物件，確保此處接到的比例絕對安全

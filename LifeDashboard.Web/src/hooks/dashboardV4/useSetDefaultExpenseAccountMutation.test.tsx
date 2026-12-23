@@ -27,7 +27,10 @@ describe('useSetDefaultExpenseAccountMutation', () => {
   it('sets the preference and invalidates accounts, home, dashboard, and preference queries', async () => {
     const setDefaultExpenseAccount = vi
       .spyOn(dashboardV4Client, 'setDefaultExpenseAccount')
-      .mockResolvedValue({ defaultExpenseAccountId: 'account-id' });
+      .mockResolvedValue({
+        defaultExpenseAccountId: 'account-id',
+        defaultExpenseCategoryId: null,
+      });
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });

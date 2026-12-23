@@ -3,6 +3,7 @@ import type {
   MonthlyReportDailyExpenseDto,
   MonthlyReportDto,
 } from '../../../../../api/dashboard-v4/dto/monthlyReportDto';
+import { formatCurrency } from '../../../../../i18n/formatters';
 import type { AccountBalanceTrendDto } from '../../../../../api/dashboard-v4/dto/accountBalanceTrendDto';
 import type { ReportRangeType } from '../constants/reportPeriods';
 import {
@@ -29,7 +30,6 @@ export function toIncomeExpenseChartData(
   rangeType: ReportRangeType,
   period: { year: number; month: number },
   locale: string,
-  privacyMode: boolean,
 ): IncomeExpenseSummaryViewModel {
   const widths = getIncomeExpenseWidths(
     report.totalIncome,
@@ -38,21 +38,21 @@ export function toIncomeExpenseChartData(
   return {
     title: formatReportSummaryTitle(rangeType, period),
     metrics: {
-      income: formatReportMoney(report.totalIncome, locale, privacyMode),
-      expense: formatReportMoney(report.totalExpense, locale, privacyMode),
-      balance: formatReportMoney(report.balance, locale, privacyMode),
+      income: formatCurrency(report.totalIncome, locale),
+      expense: formatCurrency(report.totalExpense, locale),
+      balance: formatCurrency(report.balance, locale),
       savingRate: formatReportSavingRate(report.balance, report.totalIncome),
     },
     comparison: [
       {
         label: '總收入',
-        amount: formatReportMoney(report.totalIncome, locale, privacyMode),
+        amount: formatCurrency(report.totalIncome, locale),
         barWidth: widths.income,
         type: 'income',
       },
       {
         label: '總支出',
-        amount: formatReportMoney(report.totalExpense, locale, privacyMode),
+        amount: formatCurrency(report.totalExpense, locale),
         barWidth: widths.expense,
         type: 'expense',
       },
@@ -63,13 +63,12 @@ export function toIncomeExpenseChartData(
 export function toDailyExpenseChartData(
   expenses: readonly MonthlyReportDailyExpenseDto[],
   locale: string,
-  privacyMode: boolean,
 ): DailyExpenseViewModel[] {
   const maxAmount = getMaxDailyExpense(expenses);
   return expenses.map((expense) => ({
     date: expense.date,
     dateLabel: formatReportDate(expense.date, locale),
-    amountLabel: formatReportMoney(expense.amount, locale, privacyMode),
+    amountLabel: formatCurrency(expense.amount, locale),
     barWidth: getDailyExpenseBarWidth(expense.amount, maxAmount),
   }));
 }
@@ -78,20 +77,20 @@ export function toCategoryBreakdownChartData(
   categories: readonly MonthlyReportCategoryDto[],
   totalExpense: number,
   locale: string,
-  privacyMode: boolean,
 ): CategoryBreakdownViewModel[] {
   return categories.map((category, index) => {
     const percentage = getExpensePercentage(category.expense, totalExpense);
     return {
       id: category.categoryId ?? `${category.categoryName}-${index}`,
       categoryName: category.categoryName,
-      expenseLabel: formatReportMoney(category.expense, locale, privacyMode),
+      expenseLabel: formatCurrency(category.expense, locale),
       percentage,
       percentageLabel: `${percentage}%`,
     };
   });
 }
 
+// 趨勢是歷史總資產，因此跟總資產一起隱藏。
 export function toAccountBalanceTrendChartData(
   trend: AccountBalanceTrendDto | undefined,
   locale: string,

@@ -9,7 +9,12 @@ export const dashboardV4Keys = {
   all: ['v4'] as const,
   home: () => [...dashboardV4Keys.all, 'home'] as const,
   dashboard: {
+    all: () => [...dashboardV4Keys.all, 'dashboard'] as const,
     summary: () => [...dashboardV4Keys.all, 'dashboard', 'summary'] as const,
+    calendarMonth: (month: string) =>
+      [...dashboardV4Keys.all, 'dashboard', 'calendar', 'month', month] as const,
+    calendarDay: (date: string) =>
+      [...dashboardV4Keys.all, 'dashboard', 'calendar', 'day', date] as const,
   },
   reports: {
     monthly: (year: number, month: number) =>
@@ -35,6 +40,9 @@ export const dashboardV4Keys = {
     detail: accountDetailsKey,
     editDetails: accountDetailsKey,
   },
+  // 含帳號，切換使用者時不會沿用前一位的稱呼。
+  setting: (username: string | null) =>
+    [...dashboardV4Keys.all, 'setting', username] as const,
   preferences: {
     all: () => [...dashboardV4Keys.all, 'preferences'] as const,
   },
@@ -50,6 +58,13 @@ export const dashboardV4Keys = {
     radarAll: () => ['budgets', 'radar'] as const,
     radar: (currentDate: string) =>
       [...dashboardV4Keys.budget.radarAll(), { currentDate }] as const,
+    // 以 radarAll 為前綴，交易與分類寫入後會一起更新。
+    living: (currentDate: string, periodDate: string) =>
+      [...dashboardV4Keys.budget.radarAll(), 'living', currentDate, periodDate] as const,
+    categoryLimitSuggestions: (currentDate: string) =>
+      [...dashboardV4Keys.budget.radarAll(), 'suggestions', currentDate] as const,
+    categoryLimits: (currentDate: string) =>
+      [...dashboardV4Keys.budget.radarAll(), 'category-limits', currentDate] as const,
   },
   plan: {
     budget: (year?: number, month?: number) =>

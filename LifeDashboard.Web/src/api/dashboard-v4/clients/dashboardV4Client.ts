@@ -4,6 +4,15 @@ import type { MonthlyReportDto } from '../dto/monthlyReportDto';
 import type { AccountBalanceTrendDto } from '../dto/accountBalanceTrendDto';
 import type { BudgetRadarReadDto } from '../dto/budgetRadarReadDto';
 import type {
+  EnableLivingBudgetRequestDto,
+  LivingBudgetReadDto,
+} from '../dto/livingBudgetDto';
+import type {
+  CategoryLimitSuggestionsDto,
+  CategoryLimitsReadDto,
+  UpdateCategoryLimitsRequestDto,
+} from '../dto/categoryLimitDto';
+import type {
   CreateTransactionRequest,
   QuickCreateTransactionRequest,
   TransactionItemDto,
@@ -41,7 +50,9 @@ import type {
 import type {
   PreferenceDto,
   SetDefaultExpenseAccountRequestDto,
+  SetDefaultExpenseCategoryRequestDto,
 } from '../dto/preferenceDto';
+import type { SettingDto } from '../dto/settingDto';
 
 export type ReportRangeType = 'Week' | 'Month' | 'HalfYear' | 'Year';
 
@@ -58,6 +69,19 @@ export interface DashboardV4Client {
     date: string,
   ) => Promise<AccountBalanceTrendDto>;
   getBudgetRadar: (currentDate: string) => Promise<BudgetRadarReadDto>;
+  getCategoryLimits: (currentDate: string) => Promise<CategoryLimitsReadDto>;
+  getCategoryLimitSuggestions: (
+    currentDate: string,
+  ) => Promise<CategoryLimitSuggestionsDto>;
+  getLivingBudget: (
+    currentDate: string,
+    periodDate: string,
+  ) => Promise<LivingBudgetReadDto>;
+  enableLivingBudget: (request: EnableLivingBudgetRequestDto) => Promise<void>;
+  disableLivingBudget: () => Promise<void>;
+  updateCategoryLimits: (
+    request: UpdateCategoryLimitsRequestDto,
+  ) => Promise<void>;
   getTransactions: (
     filter: TransactionListFilter,
   ) => Promise<TransactionListResponseDto>;
@@ -73,9 +97,15 @@ export interface DashboardV4Client {
   ) => Promise<void>;
   deleteAccount: (id: string) => Promise<void>;
   restoreAccount: (id: string) => Promise<void>;
+  getSetting: () => Promise<SettingDto>;
+  createSetting: (request: SettingDto) => Promise<void>;
+  updateSetting: (request: SettingDto) => Promise<void>;
   getPreference: () => Promise<PreferenceDto>;
   setDefaultExpenseAccount: (
     request: SetDefaultExpenseAccountRequestDto,
+  ) => Promise<PreferenceDto>;
+  setDefaultExpenseCategory: (
+    request: SetDefaultExpenseCategoryRequestDto,
   ) => Promise<PreferenceDto>;
   getCategories: () => Promise<CategoryReadItemDto[]>;
   getGoals: () => Promise<GoalReadDto[]>;
@@ -94,6 +124,8 @@ export interface DashboardV4Client {
     request: UpdateFixedCommitmentRequestDto,
   ) => Promise<void>;
   deleteFixedCommitment: (id: string) => Promise<void>;
+  payFixedCommitment: (id: string, paymentDate: string) => Promise<void>;
+  undoFixedCommitmentPayment: (id: string, month: string) => Promise<void>;
   createCategory: (
     request: CreateCategoryRequestDto,
   ) => Promise<CategoryMutationResponseDto>;

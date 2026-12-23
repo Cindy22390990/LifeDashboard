@@ -10,6 +10,7 @@ import type {
 } from '../../../../api/dashboard-v4/dto/transactionDto';
 import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
 import { useCategoriesReadQuery } from '../../../../hooks/dashboardV4/useCategoriesReadQuery';
+import { usePreferenceQuery } from '../../../../hooks/dashboardV4/usePreferenceQuery';
 import { useCreateTransactionMutation } from '../../../../hooks/dashboardV4/useCreateTransactionMutation';
 import { useOnboardingStore } from '../../../../application/stores/onboardingStore';
 import './TransactionBottomSheet.css';
@@ -17,6 +18,9 @@ import './TransactionBottomSheet.css';
 interface TransactionBottomSheetProps {
   onClose: () => void;
   onCreated?: () => void;
+  defaultType?: CreateTransactionType;
+  /** yyyy-MM-dd; defaults to today. */
+  defaultDate?: string;
 }
 
 const TYPE_OPTIONS: ReadonlyArray<{
@@ -73,19 +77,24 @@ function getCreateErrorMessage(error: ApiError): string {
 export function TransactionBottomSheet({
   onClose,
   onCreated,
+  defaultType = 'Expense',
+  defaultDate,
 }: TransactionBottomSheetProps) {
   const accountsQuery = useAccountsReadQuery();
   const categoriesQuery = useCategoriesReadQuery();
+  const preferenceQuery = usePreferenceQuery();
   const createMutation = useCreateTransactionMutation();
 
   const [transactionType, setTransactionType] =
-    useState<CreateTransactionType>('Expense');
+    useState<CreateTransactionType>(defaultType);
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState('');
   const [toAccountId, setToAccountId] = useState('');
-  const [categoryId, setCategoryId] = useState('');
+  // null：使用者尚未選擇，支出時採用預設分類。
+  const [selectedCategoryId, setSelectedCategoryId] =
+    useState<string | null>(null);
   const [transactionDate, setTransactionDate] = useState(() =>
-    getLocalDateString(new Date()),
+    defaultDate ?? getLocalDateString(new Date()),
   );
   const [note, setNote] = useState('');
   const [validationError, setValidationError] = useState('');
@@ -113,6 +122,13 @@ export function TransactionBottomSheet({
     accounts.some((item) => item.id === toAccountId)
       ? toAccountId
       : '';
+
+  const defaultCategoryId = transactionType === 'Expense'
+    ? categories.find((category) =>
+        category.supportsExpense
+        && category.id === preferenceQuery.data?.defaultExpenseCategoryId)?.id
+    : undefined;
+  const categoryId = selectedCategoryId ?? defaultCategoryId ?? '';
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
@@ -307,7 +323,7 @@ export function TransactionBottomSheet({
               <select
                 disabled={isSubmitting || categoriesQuery.isLoading}
                 value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
+                onChange={(event) => setSelectedCategoryId(event.target.value)}
               >
                 <option value="">
                   {transactionType === 'Expense' ? '請選擇分類' : '未分類'}

@@ -77,11 +77,42 @@ namespace LifeDashboard.Application.Services
             return await CreateTransactionAsync(userId, dto, goal, ownsTransaction: false);
         }
 
+        public async Task<TransactionDto> CreateFixedCommitmentPaymentAsync(
+            Guid userId,
+            FixedCommitment commitment,
+            DateOnly paymentDate)
+        {
+            if (commitment.UserId != userId)
+            {
+                throw new ArgumentException("固定支出不屬於目前使用者。", nameof(commitment));
+            }
+
+            if (!commitment.AccountId.HasValue)
+            {
+                throw new ArgumentException("請先設定扣款帳戶。");
+            }
+
+            return await CreateTransactionAsync(
+                userId,
+                new CreateTransactionDto
+                {
+                    AccountId = commitment.AccountId.Value,
+                    Amount = commitment.MonthlyAmount,
+                    Type = (int)TransactionType.Expense,
+                    Description = commitment.Name,
+                    TransactionDate = paymentDate
+                },
+                goal: null,
+                ownsTransaction: true,
+                fixedCommitment: commitment);
+        }
+
         private async Task<TransactionDto> CreateTransactionAsync(
             Guid userId,
             CreateTransactionDto dto,
             Goal? goal,
-            bool ownsTransaction)
+            bool ownsTransaction,
+            FixedCommitment? fixedCommitment = null)
         {
             if (ownsTransaction)
             {
@@ -159,6 +190,13 @@ namespace LifeDashboard.Application.Services
                 if (goal is not null)
                 {
                     transaction.AssociateWithGoal(goal);
+                }
+
+                if (fixedCommitment is not null)
+                {
+                    transaction.AssociateWithFixedCommitment(
+                        fixedCommitment.Id,
+                        transaction.TransactionDate);
                 }
 
                 if (type == TransactionType.Expense)

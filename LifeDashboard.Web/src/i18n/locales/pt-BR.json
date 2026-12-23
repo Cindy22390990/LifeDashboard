@@ -1,8 +1,8 @@
 {
   "privacy": {
     "display": "Exibição privada",
-    "hideAmounts": "Ocultar valores",
-    "showAmounts": "Mostrar valores"
+    "hideAmounts": "Ocultar patrimônio total",
+    "showAmounts": "Mostrar patrimônio total"
   },
   "common": {
     "viewAll": "Ver tudo",
@@ -62,7 +62,12 @@
     }
   },
   "home": {
-    "todayTransactions": "Transações de hoje"
+    "todayTransactions": "Transações de hoje",
+    "safeToSpend": "Disponível para hoje",
+    "overspent": "Limite de hoje excedido",
+    "viewDetails": "Ver detalhes",
+    "fixed": "Despesa fixa",
+    "quickAdd": "Registrar"
   },
   "calendar": {
     "activity": "Atividade",

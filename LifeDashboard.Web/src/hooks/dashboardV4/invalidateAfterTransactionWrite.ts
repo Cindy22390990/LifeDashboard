@@ -23,12 +23,20 @@ export function invalidateAfterTransactionWrite(
     }),
     // 首頁今日支出與預算
     queryClient.invalidateQueries({ queryKey: dashboardV4Keys.home() }),
+    // 首頁總資產摘要與月曆（月標記、當日明細）
+    queryClient.invalidateQueries({
+      queryKey: dashboardV4Keys.dashboard.all(),
+    }),
     // 帳戶餘額
     queryClient.invalidateQueries({
       queryKey: dashboardV4Keys.accounts.all(),
     }),
     queryClient.invalidateQueries({
       queryKey: dashboardV4Keys.me.assets(),
+    }),
+    // 固定支出的繳納狀態由交易決定
+    queryClient.invalidateQueries({
+      queryKey: dashboardV4Keys.fixedCommitments.all(),
     }),
     invalidateBudgetRadarQueries(queryClient),
   ]);

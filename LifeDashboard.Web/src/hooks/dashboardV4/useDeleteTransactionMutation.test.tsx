@@ -66,6 +66,9 @@ describe('useDeleteTransactionMutation', () => {
       queryKey: dashboardV4Keys.home(),
     });
     expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: dashboardV4Keys.dashboard.all(),
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: dashboardV4Keys.accounts.all(),
     });
     expect(invalidateQueries).toHaveBeenCalledWith({

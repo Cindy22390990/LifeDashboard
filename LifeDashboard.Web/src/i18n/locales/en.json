@@ -1,8 +1,8 @@
 {
   "privacy": {
     "display": "Privacy display",
-    "hideAmounts": "Hide amounts",
-    "showAmounts": "Show amounts"
+    "hideAmounts": "Hide total assets",
+    "showAmounts": "Show total assets"
   },
   "common": {
     "viewAll": "View all",
@@ -62,7 +62,12 @@
     }
   },
   "home": {
-    "todayTransactions": "Today's transactions"
+    "todayTransactions": "Today's transactions",
+    "safeToSpend": "Safe to spend today",
+    "overspent": "Overspent today",
+    "viewDetails": "View details",
+    "fixed": "Fixed",
+    "quickAdd": "Add entry"
   },
   "calendar": {
     "activity": "Activity",

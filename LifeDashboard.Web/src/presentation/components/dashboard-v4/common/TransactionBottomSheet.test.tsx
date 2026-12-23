@@ -15,6 +15,11 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
   value: true,
 });
 
+const categories = [
+  { id: 'transport', name: 'Transport', icon: 'T', supportsExpense: true },
+  { id: 'dining', name: 'Dining', icon: 'D', supportsExpense: true },
+];
+
 const mutation = {
   isPending: false,
   error: undefined as ApiError | undefined,
@@ -33,9 +38,15 @@ vi.mock('../../../../hooks/dashboardV4/useAccountsReadQuery', () => ({
 
 vi.mock('../../../../hooks/dashboardV4/useCategoriesReadQuery', () => ({
   useCategoriesReadQuery: () => ({
-    data: [],
+    data: categories,
     isLoading: false,
     isError: false,
+  }),
+}));
+
+vi.mock('../../../../hooks/dashboardV4/usePreferenceQuery', () => ({
+  usePreferenceQuery: () => ({
+    data: { defaultExpenseAccountId: null, defaultExpenseCategoryId: 'dining' },
   }),
 }));
 
@@ -237,6 +248,16 @@ describe('TransactionBottomSheet initialization errors', () => {
       mutationOptions?.onSuccess?.();
     });
     expect(onClose).toHaveBeenCalledOnce();
+    cleanup();
+  });
+
+  it('preselects the default category for expenses only', async () => {
+    await renderSheet();
+    const categorySelect = () => container.querySelectorAll('select')[1];
+
+    expect(categorySelect().value).toBe('dining');
+    act(() => getButton('收入').click());
+    expect(categorySelect().value).toBe('');
     cleanup();
   });
 

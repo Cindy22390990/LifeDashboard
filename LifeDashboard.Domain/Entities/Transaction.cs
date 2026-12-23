@@ -66,6 +66,11 @@ public class Transaction
 
     public Goal? Goal { get; private set; }
 
+    // 由固定支出「已繳納」建立的交易；金額已計入固定支出總額，預算計算需排除。
+    public Guid? FixedCommitmentId { get; private set; }
+
+    public DateOnly? FixedCommitmentMonth { get; private set; }
+
     // 備註
     public string Note { get; private set; } = string.Empty;
 
@@ -103,6 +108,12 @@ public class Transaction
         ArgumentNullException.ThrowIfNull(goal);
         Goal = goal;
         GoalId = goal.Id;
+    }
+
+    public void AssociateWithFixedCommitment(Guid fixedCommitmentId, DateOnly month)
+    {
+        FixedCommitmentId = fixedCommitmentId;
+        FixedCommitmentMonth = new DateOnly(month.Year, month.Month, 1);
     }
 
     public void MarkAsDeleted(string reason)

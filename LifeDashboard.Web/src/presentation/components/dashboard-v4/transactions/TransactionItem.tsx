@@ -1,5 +1,4 @@
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
-import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
+import { formatCurrency } from '../../../../i18n/formatters';
 import type { TransactionViewModel } from '../../../pages/dashboard-v4/transactions/types';
 
 interface TransactionItemProps {
@@ -11,7 +10,6 @@ export function TransactionItem({
   transaction,
   onDelete,
 }: TransactionItemProps) {
-  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const amount =
     transaction.type === 'expense'
       ? -transaction.amount
@@ -40,7 +38,7 @@ export function TransactionItem({
         )}
       </div>
       <strong className={`transaction-item__amount is-${transaction.type}`}>
-        {formatSensitiveMoney(amount, 'zh-TW', isAmountHidden, {
+        {formatCurrency(amount, 'zh-TW', {
           amountSign: transaction.type === 'expense'
             ? 'negative'
             : transaction.type === 'income'

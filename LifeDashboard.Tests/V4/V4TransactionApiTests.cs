@@ -766,6 +766,43 @@ public sealed class V4TransactionApiTests
     }
 
     [Fact]
+    public async Task Get_transactions_account_filter_includes_incoming_and_outgoing_transfers()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4TransferAccountFilter", "test-hash");
+        var source = new Account(user.Id, "Cashflow", AccountType.Cashflow, 1_000m);
+        var destination = new Account(user.Id, "Saving", AccountType.Saving, 0m);
+        var unrelated = new Account(user.Id, "Other", AccountType.Cashflow, 0m);
+        await SeedAsync(factory, user, [source, destination, unrelated]);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var createResponse = await client.PostAsJsonAsync(
+            "/api/transactions",
+            TransferRequest(source.Id, destination.Id));
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        async Task<TransactionListResponseDto> GetByAccountAsync(Guid accountId)
+        {
+            var list = await client.GetFromJsonAsync<TransactionListResponseDto>(
+                $"/api/transactions?accountId={accountId}");
+            Assert.NotNull(list);
+            return list;
+        }
+
+        var outgoing = await GetByAccountAsync(source.Id);
+        var incoming = await GetByAccountAsync(destination.Id);
+        var other = await GetByAccountAsync(unrelated.Id);
+
+        Assert.Single(outgoing.Items);
+        var transfer = Assert.Single(incoming.Items);
+        Assert.Equal(destination.Id, transfer.ToAccountId);
+        Assert.Equal(0m, incoming.TotalIncome);
+        Assert.Equal(0m, incoming.TotalExpense);
+        Assert.Empty(other.Items);
+    }
+
+    [Fact]
     public async Task Delete_ShouldSoftDeleteTransaction_RestoreBalance_AndHideFromList()
     {
         using var factory = new CustomWebApplicationFactory();

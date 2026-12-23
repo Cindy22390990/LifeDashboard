@@ -80,12 +80,13 @@ public sealed class TransactionDefaultResolver : ITransactionDefaultResolver
         }
 
         Guid? categoryId = null;
-        if (preference?.DefaultCategoryId.HasValue == true)
+        if (transactionType == TransactionType.Expense
+            && preference?.DefaultCategoryId.HasValue == true)
         {
             var configuredCategory = await _categoryRepository.GetByIdAsync(
                 preference.DefaultCategoryId.Value,
                 userId);
-            if (configuredCategory != null)
+            if (configuredCategory?.SupportsExpense == true)
             {
                 categoryId = configuredCategory.Id;
             }

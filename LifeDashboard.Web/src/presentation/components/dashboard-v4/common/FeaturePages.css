@@ -16,22 +16,13 @@
 
 .v4-feature-header__title h1 {
   margin: 0;
-  font-size: clamp(26px, 5vw, 36px);
+  font-size: clamp(24px, 4vw, 30px);
   letter-spacing: -0.5px;
 }
 
 .v4-feature-header__title > p:last-child {
   margin-top: 4px;
   color: var(--color-text-secondary);
-}
-
-.v4-feature-header__eyebrow {
-  margin: 0 0 4px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .dashboard-v4-navigation {

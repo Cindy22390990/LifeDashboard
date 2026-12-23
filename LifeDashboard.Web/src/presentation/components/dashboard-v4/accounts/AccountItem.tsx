@@ -1,9 +1,8 @@
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
+import { formatCurrency } from '../../../../i18n/formatters';
 import {
   ACCOUNT_ICON_REGISTRY,
   resolveAccountIconKey,
 } from '../../../../domain/accountIcons';
-import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 import type { AccountViewModel } from '../../../pages/dashboard-v4/accounts/types';
 
 interface AccountItemProps {
@@ -25,7 +24,6 @@ export function AccountItem({
   onViewDetails,
   onDeactivate,
 }: AccountItemProps) {
-  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const iconKey = resolveAccountIconKey(account.iconKey, account.accountType);
 
   return (
@@ -43,7 +41,7 @@ export function AccountItem({
         )}
       </div>
       <strong className="account-item__balance">
-        {formatSensitiveMoney(account.balance, 'zh-TW', isAmountHidden)}
+        {formatCurrency(account.balance, 'zh-TW')}
       </strong>
       <div className="account-item__actions">
         {account.accountType === 'cashflow'

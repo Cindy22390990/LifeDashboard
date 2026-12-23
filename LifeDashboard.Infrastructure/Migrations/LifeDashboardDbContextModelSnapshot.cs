@@ -127,6 +127,10 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.Property<int>("BucketType")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("BudgetLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -165,6 +169,9 @@ namespace LifeDashboard.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("CommitmentType")
                         .HasColumnType("int");
 
@@ -189,6 +196,8 @@ namespace LifeDashboard.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
 
                     b.HasIndex("UserId", "StartMonth");
 
@@ -259,6 +268,14 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal?>("ExpectedMonthlyIncome")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LivingBudgetLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("Payday")
                         .HasColumnType("int");
 
@@ -309,6 +326,12 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.Property<string>("DeletedReason")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("FixedCommitmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("FixedCommitmentMonth")
+                        .HasColumnType("date");
+
                     b.Property<int?>("GoalId")
                         .HasColumnType("int");
 
@@ -347,6 +370,10 @@ namespace LifeDashboard.Infrastructure.Migrations
                     b.HasIndex("ToAccountId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("FixedCommitmentId", "FixedCommitmentMonth")
+                        .IsUnique()
+                        .HasFilter("[FixedCommitmentId] IS NOT NULL AND [IsDeleted] = 0");
 
                     b.ToTable("Transactions");
                 });
@@ -465,6 +492,11 @@ namespace LifeDashboard.Infrastructure.Migrations
 
             modelBuilder.Entity("LifeDashboard.Domain.Entities.FixedCommitment", b =>
                 {
+                    b.HasOne("LifeDashboard.Domain.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("LifeDashboard.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -534,6 +566,11 @@ namespace LifeDashboard.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LifeDashboard.Domain.Entities.FixedCommitment", null)
+                        .WithMany()
+                        .HasForeignKey("FixedCommitmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("LifeDashboard.Domain.Entities.Goal", "Goal")
                         .WithMany()

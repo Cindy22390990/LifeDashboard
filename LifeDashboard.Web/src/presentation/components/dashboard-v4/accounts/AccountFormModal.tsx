@@ -4,14 +4,13 @@ import {
   type ICreateAccountPayload,
   type IUpdateAccountPayload,
 } from '../../../../domain/Account';
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
+import { formatCurrency } from '../../../../i18n/formatters';
 import {
   ACCOUNT_ICON_OPTIONS,
   resolveAccountIconKey,
   type AccountIconKey,
 } from '../../../../domain/accountIcons';
 import { useAccountEditDetailsQuery } from '../../../../hooks/dashboardV4/useAccountEditDetailsQuery';
-import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 import type { AccountViewModel } from '../../../pages/dashboard-v4/accounts/types';
 
 interface AccountFormModalCommonProps {
@@ -54,7 +53,6 @@ function getAccountTypeValue(accountType: AccountViewModel['accountType']): Acco
 }
 
 export function AccountFormModal(props: AccountFormModalProps) {
-  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const accountDetailsQuery = useAccountEditDetailsQuery(
     props.mode === 'edit' ? props.account.id : null,
   );
@@ -211,10 +209,9 @@ export function AccountFormModal(props: AccountFormModalProps) {
               <div className="account-form-modal__read-only-field">
                 <span>目前餘額</span>
                 <strong>
-                  {formatSensitiveMoney(
+                  {formatCurrency(
                     props.account.balance,
                     'zh-TW',
-                    isAmountHidden,
                   )}
                 </strong>
               </div>

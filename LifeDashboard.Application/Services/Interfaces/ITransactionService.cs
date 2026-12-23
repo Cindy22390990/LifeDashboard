@@ -20,6 +20,13 @@ namespace LifeDashboard.Application.Services.Interfaces
             Goal goal);
 
 
+        /// <summary>依固定支出建立支出交易並扣款。</summary>
+        Task<TransactionDto> CreateFixedCommitmentPaymentAsync(
+            Guid userId,
+            FixedCommitment commitment,
+            DateOnly paymentDate);
+
+
         Task DeleteTransactionAsync(
             Guid userId,
             Guid id);

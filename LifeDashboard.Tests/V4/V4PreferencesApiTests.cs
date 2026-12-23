@@ -108,6 +108,80 @@ public sealed class V4PreferencesApiTests
         Assert.Equal(category.Id, savedPreference.DefaultCategoryId);
     }
 
+    [Fact]
+    public async Task SetDefaultExpenseCategory_persists_clears_and_preserves_account()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User("V4PreferenceCategory", "test-hash");
+        var account = new Account(user.Id, "Daily", AccountType.Cashflow, 1_000m);
+        var category = new Category(
+            user.Id, "Dining", "◇", BucketType.Living,
+            supportsExpense: true, supportsIncome: false);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+            db.Users.Add(user);
+            db.Accounts.Add(account);
+            db.Categories.Add(category);
+            db.UserPreferences.Add(new UserPreference(user.Id, account.Id));
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        foreach (var categoryId in new Guid?[] { category.Id, null })
+        {
+            using var response = await client.PutAsJsonAsync(
+                "/api/preferences/default-expense-category",
+                new SetDefaultExpenseCategoryRequestDto
+                {
+                    DefaultExpenseCategoryId = categoryId
+                });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var saved = await client.GetFromJsonAsync<UserPreferenceReadDto>(
+                "/api/preferences");
+            Assert.NotNull(saved);
+            Assert.Equal(categoryId, saved.DefaultExpenseCategoryId);
+            Assert.Equal(account.Id, saved.DefaultExpenseAccountId);
+        }
+    }
+
+    [Theory]
+    [InlineData("other-user")]
+    [InlineData("income-only")]
+    public async Task SetDefaultExpenseCategory_rejects_invalid_category(string invalidCase)
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User($"V4CategoryInvalid-{invalidCase}", "test-hash");
+        var otherUser = new User($"V4CategoryOther-{invalidCase}", "test-hash");
+        var isIncomeOnly = invalidCase == "income-only";
+        var category = new Category(
+            isIncomeOnly ? user.Id : otherUser.Id,
+            "Invalid", "◇", BucketType.Living,
+            supportsExpense: !isIncomeOnly, supportsIncome: isIncomeOnly);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+            db.Users.AddRange(user, otherUser);
+            db.Categories.Add(category);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.PutAsJsonAsync(
+            "/api/preferences/default-expense-category",
+            new SetDefaultExpenseCategoryRequestDto
+            {
+                DefaultExpenseCategoryId = category.Id
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("missing")]
     [InlineData("other-user")]

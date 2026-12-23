@@ -43,6 +43,11 @@ namespace LifeDashboard.Infrastructure.Data
                     .IsRequired()
                     .HasMaxLength(10);
 
+                entity.Property(category => category.BudgetLimit)
+                    .HasPrecision(18, 2);
+
+                entity.Ignore(category => category.SupportsBudgetLimit);
+
                 entity.HasIndex(category => new
                 {
                     category.UserId,
@@ -80,6 +85,11 @@ namespace LifeDashboard.Infrastructure.Data
                     commitment.StartMonth
                 });
 
+                entity.HasOne<Account>()
+                    .WithMany()
+                    .HasForeignKey(commitment => commitment.AccountId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 entity.HasOne<User>()
                     .WithMany()
                     .HasForeignKey(commitment => commitment.UserId)
@@ -89,6 +99,9 @@ namespace LifeDashboard.Infrastructure.Data
             modelBuilder.Entity<SystemSetting>(entity =>
             {
                 entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.ExpectedMonthlyIncome).HasPrecision(18, 2);
+                entity.Property(e => e.LivingBudgetLimit).HasPrecision(18, 2);
 
                 entity.HasOne<User>()
                     .WithOne(u => u.SystemSetting)
@@ -212,6 +225,16 @@ namespace LifeDashboard.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(t => t.GoalId)
                     .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasOne<FixedCommitment>()
+                    .WithMany()
+                    .HasForeignKey(t => t.FixedCommitmentId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                // 同一固定支出每月只能有一筆未刪除的繳納交易。
+                entity.HasIndex(t => new { t.FixedCommitmentId, t.FixedCommitmentMonth })
+                    .IsUnique()
+                    .HasFilter("[FixedCommitmentId] IS NOT NULL AND [IsDeleted] = 0");
             });
 
 

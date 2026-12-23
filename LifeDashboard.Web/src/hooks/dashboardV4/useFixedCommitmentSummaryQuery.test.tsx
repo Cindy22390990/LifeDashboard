@@ -17,6 +17,10 @@ const month = '2027-04';
 const summary: FixedCommitmentSummaryDto = {
   month,
   totalAmount: 390,
+  paidAmount: 0,
+  paidCount: 0,
+  pendingAmount: 0,
+  pendingCount: 0,
   items: [{
     id: 'commitment-id',
     name: 'Streaming',
