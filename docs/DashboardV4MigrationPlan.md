@@ -81,4 +81,17 @@ GET /api/dashboard/v3/summary 或 /api/dashboard/v3/calendar
   1. 將預設根路由切換至 V4 `HomePage`，移除 Feature Flag。
   2. 刪除 `src/presentation/components/dashboard-v3/` 與 V3 專屬 Store / Mapper。
   3. 刪除 Legacy `Calendar` 元件與 Legacy 獨立 `TransactionPage`。
-  4. 移除前端對 `GET /api/dashboard/v3/summary` 與 `/api/dashboard/v3/calendar` 的所有依賴；後端標記 V3 端點為 Deprecated 後擇期下線。
+  4. 移除前端對 `GET /api/dashboard/v3/summary` 與 `/api/dashboard/v3/calendar` 的所有依賴；V3 backend API deprecation／下線另行評估，不納入此 frontend cleanup。
+
+### Completed frontend cleanup
+
+Completed:
+- Removed DashboardV3Page frontend route
+- Removed useDashboardData hook flow
+- Removed DashboardV3SummaryService dependency
+- Removed dashboardV3ApiMapper dependency
+- Marked obsolete V3 frontend documents as Historical / Superseded
+
+Remaining:
+- Review remaining dashboard-v3 folder usage
+- Evaluate V3 backend API deprecation separately
