@@ -1,8 +1,14 @@
 # Dashboard V3 Frontend Integration Specification
 
-> **Document Path**: `docs/DashboardV3FrontendIntegrationSpec.md`
+> **Status**: Historical / Superseded
 >
-> **Status**: Active — Dashboard V3 Frontend API Integration Sprint 1 Source of Truth
+> **Reason**: Dashboard V3 frontend route, page, mapper and data-source flow
+> have been removed during Dashboard V4 migration.
+>
+> This document is retained as migration history only.
+> It is not the current frontend implementation specification.
+
+> **Document Path**: `docs/DashboardV3FrontendIntegrationSpec.md`
 >
 > **Architecture Principles**: Clean Architecture · Dependency Inversion · Single Source of Truth · API-only Migration
 

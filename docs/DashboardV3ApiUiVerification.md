@@ -1,5 +1,13 @@
 # Dashboard V3 API-backed UI Verification
 
+> **Status**: Historical / Superseded
+>
+> **Reason**: Dashboard V3 frontend route, page, mapper and data-source flow
+> have been removed during Dashboard V4 migration.
+>
+> This document is retained as migration history only.
+> It is not the current frontend implementation specification.
+
 ## Summary
 
 `/dashboard-v3` is currently wired to `apiDashboardDataSource`. The API mapper does not import or substitute mock data. Nullable metrics are handled without fabricating values:

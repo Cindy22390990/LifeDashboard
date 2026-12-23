@@ -1,5 +1,13 @@
 # Dashboard V3 Summary Release Checklist
 
+> **Status**: Historical / Superseded
+>
+> **Reason**: Dashboard V3 frontend route, page, mapper and data-source flow
+> have been removed during Dashboard V4 migration.
+>
+> This document is retained as migration history only.
+> It is not the current frontend implementation specification.
+
 > Scope: Dashboard V3 Summary Production Integration  
 > Source of Truth:
 > - `docs/DashboardV3BackendProductionReadinessReview.md`

@@ -1,8 +1,14 @@
 # Dashboard V3 API-only Migration Plan
 
-> **Document Path**: `docs/DashboardV3ApiOnlyMigrationPlan.md`
+> **Status**: Historical / Superseded
 >
-> **Status**: Active (Sprint Execution Source of Truth)
+> **Reason**: Dashboard V3 frontend route, page, mapper and data-source flow
+> have been removed during Dashboard V4 migration.
+>
+> This document is retained as migration history only.
+> It is not the current frontend implementation specification.
+
+> **Document Path**: `docs/DashboardV3ApiOnlyMigrationPlan.md`
 
 ---
 

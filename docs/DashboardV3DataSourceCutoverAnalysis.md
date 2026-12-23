@@ -1,8 +1,14 @@
 # Dashboard V3 DataSource Cutover Analysis
 
-> **Document Path**: `docs/DashboardV3DataSourceCutoverAnalysis.md`
+> **Status**: Historical / Superseded
 >
-> **Status**: Analysis Only (No Code Modification)
+> **Reason**: Dashboard V3 frontend route, page, mapper and data-source flow
+> have been removed during Dashboard V4 migration.
+>
+> This document is retained as migration history only.
+> It is not the current frontend implementation specification.
+
+> **Document Path**: `docs/DashboardV3DataSourceCutoverAnalysis.md`
 >
 > **Goal**: 釐清 `/dashboard-v3` 路由的 DataSource 實際注入鏈，並評估從 Mock 切換至 API-only 的最小風險方案。
 

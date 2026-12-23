@@ -1,5 +1,13 @@
 # Dashboard V3 Feature Completion Audit
 
+> **Status**: Historical / Superseded
+>
+> **Reason**: Dashboard V3 frontend route, page, mapper and data-source flow
+> have been removed during Dashboard V4 migration.
+>
+> This document is retained as migration history only.
+> It is not the current frontend implementation specification.
+
 **Audit date:** 2026-11-24  
 **Scope:** Read-only code and route inspection. No application code was changed.
 

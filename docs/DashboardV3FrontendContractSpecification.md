@@ -1,6 +1,12 @@
 # Dashboard V3 Contract Alignment Specification
 
-> **Status**: Draft for Freeze (Backend DTO → Frontend DTO → ViewModel)
+> **Status**: Historical / Superseded
+>
+> **Reason**: Dashboard V3 frontend route, page, mapper and data-source flow
+> have been removed during Dashboard V4 migration.
+>
+> This document is retained as migration history only.
+> It is not the current frontend implementation specification.
 >
 > **Scope**: 確立 `GET /api/dashboard/v3/summary` 從後端傳輸層到前端視圖層的正式契約、列舉防禦映射、`SectionState` 狀態模型，以及 API-only 遷移順序。
 >
