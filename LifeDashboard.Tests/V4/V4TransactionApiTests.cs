@@ -764,4 +764,90 @@ public sealed class V4TransactionApiTests
             .SingleAsync(item => item.Id == account.Id);
         Assert.Equal(900m, saved.CurrentBalance);
     }
+
+    [Fact]
+    public async Task Delete_ShouldSoftDeleteTransaction_RestoreBalance_AndHideFromList()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User($"V4Delete-{Guid.NewGuid():N}", "test-hash");
+        var account = new Account(
+            user.Id,
+            "Cashflow",
+            AccountType.Cashflow,
+            10_000m);
+        var category = new Category(
+            user.Id,
+            "Dining",
+            "🍽",
+            BucketType.Living,
+            supportsExpense: true,
+            supportsIncome: false);
+        await SeedAsync(factory, user, [account], category);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var createResponse = await client.PostAsJsonAsync(
+            "/api/transactions",
+            new CreateV4TransactionRequest(
+                account.Id,
+                null,
+                category.Id,
+                1_000m,
+                "Expense",
+                DateOnly.FromDateTime(DateTime.UtcNow),
+                "V4 delete test"));
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await createResponse.Content.ReadFromJsonAsync<V4TransactionItemDto>();
+        Assert.NotNull(created);
+
+        using var deleteResponse = await client.DeleteAsync(
+            $"/api/transactions/{created.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        using var listResponse = await client.GetAsync(
+            $"/api/transactions?year={today.Year}&month={today.Month}");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var list = await listResponse.Content.ReadFromJsonAsync<TransactionListResponseDto>();
+        Assert.NotNull(list);
+        Assert.Empty(list.Items);
+        Assert.Equal(0m, list.TotalIncome);
+        Assert.Equal(0m, list.TotalExpense);
+
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        var db = verifyScope.ServiceProvider.GetRequiredService<LifeDashboardDbContext>();
+        var persistedAccount = await db.Accounts
+            .AsNoTracking()
+            .SingleAsync(entity => entity.Id == account.Id);
+        var persistedTransaction = await db.Transactions
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleAsync(entity => entity.Id == created.Id);
+
+        Assert.Equal(10_000m, persistedAccount.CurrentBalance);
+        Assert.True(persistedTransaction.IsDeleted);
+        Assert.Equal("User deleted transaction", persistedTransaction.DeletedReason);
+    }
+
+    [Fact]
+    public async Task Delete_ShouldReturn404ProblemDetails_WhenTransactionNotFound()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
+        var user = new User($"V4DeleteMissing-{Guid.NewGuid():N}", "test-hash");
+        var account = new Account(
+            user.Id,
+            "Cashflow",
+            AccountType.Cashflow,
+            1_000m);
+        await SeedAsync(factory, user, [account]);
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var response = await client.DeleteAsync(
+            $"/api/transactions/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var problem = await ReadProblemAsync(response);
+        Assert.Equal(404, problem.RootElement.GetProperty("status").GetInt32());
+    }
 }

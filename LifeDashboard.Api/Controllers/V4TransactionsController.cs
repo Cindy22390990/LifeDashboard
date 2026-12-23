@@ -198,4 +198,18 @@ public sealed class V4TransactionsController : ControllerBase
             $"/api/transactions/{result.Id}",
             result);
     }
+
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        await _transactionService.DeleteAsync(
+            User.GetUserId(),
+            id,
+            cancellationToken);
+
+        return NoContent();
+    }
 }

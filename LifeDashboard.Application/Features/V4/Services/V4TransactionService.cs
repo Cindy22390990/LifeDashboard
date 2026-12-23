@@ -166,6 +166,15 @@ public sealed class V4TransactionService : IV4TransactionService
             created.ToAccountName);
     }
 
+    public Task DeleteAsync(
+        Guid userId,
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return _transactionService.DeleteTransactionAsync(userId, id);
+    }
+
     /// <summary>
     /// 來源帳戶（所有交易類型）：不存在或已刪除 → 404；系統帳戶 → 400（AccountId）。
     /// </summary>

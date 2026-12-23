@@ -196,7 +196,7 @@ export const dashboardV4Client: DashboardV4Client = {
     request(() => http.post<TransactionItemDto>('/transactions', body)),
 
   deleteTransaction: (id: string) =>
-    request(() => http.delete<void>(`/Transaction/${id}`)),
+    request(() => http.delete<void>(`/transactions/${id}`)),
 
   quickCreate: (body: QuickCreateTransactionRequest) =>
     request(() =>

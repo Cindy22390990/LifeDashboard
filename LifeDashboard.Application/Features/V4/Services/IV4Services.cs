@@ -87,6 +87,11 @@ public interface IV4TransactionService
         CreateV4TransactionRequest request,
         DateOnly utcToday,
         CancellationToken cancellationToken);
+
+    Task DeleteAsync(
+        Guid userId,
+        Guid id,
+        CancellationToken cancellationToken);
 }
 
 public interface IUserPreferenceService
