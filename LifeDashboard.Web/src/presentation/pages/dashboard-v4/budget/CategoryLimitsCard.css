@@ -1,0 +1,70 @@
+.category-limits__toolbar,
+.category-limits__row,
+.category-limits__dialog label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.category-limits__list {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-limits__list progress {
+  width: 100%;
+}
+
+.category-limits__backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 48%);
+}
+
+.category-limits__dialog {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 460px);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.category-limits__dialog h2,
+.category-limits__dialog p {
+  margin: 0;
+}
+
+.category-limits__dialog [role='alert'] {
+  color: var(--color-danger);
+}
+
+.category-limits__dialog input {
+  width: 140px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.category-limits__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

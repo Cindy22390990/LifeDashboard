@@ -1,0 +1,25 @@
+.budget-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.budget-page__toolbar strong {
+  flex: 1;
+}
+
+.living-budget__funnel {
+  grid-column: 1 / -1;
+}
+
+.living-budget__progress {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  /* 手機版先顯示今日額度，資金分配放在進度之後。 */
+  .living-budget__today {
+    order: -1;
+  }
+}
