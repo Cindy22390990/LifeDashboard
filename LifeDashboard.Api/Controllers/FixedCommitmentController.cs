@@ -1,4 +1,5 @@
 using LifeDashboard.Api.Extensions;
+using LifeDashboard.Application.Exceptions;
 using LifeDashboard.Application.Models.DTOs;
 using LifeDashboard.Application.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -30,12 +31,7 @@ public class FixedCommitmentController : ControllerBase
     public async Task<ActionResult<FixedCommitmentSummaryDto>> GetSummary(
         [FromQuery] string month)
     {
-        if (!DateOnly.TryParseExact(
-                $"{month}-01",
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out var selectedMonth))
+        if (!TryParseMonth(month, out var selectedMonth))
         {
             return BadRequest(new { message = "月份必須使用 yyyy-MM 格式。" });
         }
@@ -80,6 +76,62 @@ public class FixedCommitmentController : ControllerBase
             return BadRequest(new { message = exception.Message });
         }
     }
+
+    [HttpPost("{id:guid}/payments")]
+    public async Task<IActionResult> MarkPaid(Guid id, PayFixedCommitmentDto dto)
+    {
+        try
+        {
+            await _fixedCommitmentService.MarkPaidAsync(
+                id,
+                User.GetUserId(),
+                dto.PaymentDate!.Value);
+            return NoContent();
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or InsufficientFundsException)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
+    }
+
+    [HttpDelete("{id:guid}/payments/{month}")]
+    public async Task<IActionResult> UnmarkPaid(Guid id, string month)
+    {
+        if (!TryParseMonth(month, out var selectedMonth))
+        {
+            return BadRequest(new { message = "月份必須使用 yyyy-MM 格式。" });
+        }
+
+        try
+        {
+            await _fixedCommitmentService.UnmarkPaidAsync(
+                id,
+                User.GetUserId(),
+                selectedMonth);
+            return NoContent();
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+    }
+
+    private static bool TryParseMonth(string month, out DateOnly result) =>
+        DateOnly.TryParseExact(
+            $"{month}-01",
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out result);
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteFixedCommitment(Guid id)

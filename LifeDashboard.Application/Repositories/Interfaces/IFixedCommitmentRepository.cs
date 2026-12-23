@@ -9,6 +9,8 @@ public interface IFixedCommitmentRepository
         Guid userId,
         DateOnly payrollPeriodMonth);
     Task<FixedCommitment?> GetByIdAsync(Guid id, Guid userId);
+    /// <summary>取得指定月份未刪除的繳納交易。</summary>
+    Task<IReadOnlyList<Transaction>> GetPaymentsAsync(Guid userId, DateOnly month);
     Task AddAsync(FixedCommitment fixedCommitment);
     Task RemoveAsync(FixedCommitment fixedCommitment);
     Task SaveChangesAsync();

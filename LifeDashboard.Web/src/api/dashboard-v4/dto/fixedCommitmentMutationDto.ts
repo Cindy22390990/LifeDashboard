@@ -7,6 +7,7 @@ export interface CreateFixedCommitmentRequestDto {
   startMonth: string;
   endMonth: string | null;
   dueDay: number | null;
+  accountId?: string | null;
 }
 
 export type UpdateFixedCommitmentRequestDto = CreateFixedCommitmentRequestDto;

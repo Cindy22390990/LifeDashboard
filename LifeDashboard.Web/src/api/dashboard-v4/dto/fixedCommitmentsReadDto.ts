@@ -8,6 +8,7 @@ export interface FixedCommitmentReadDto {
   startMonth: string;
   endMonth: string | null;
   dueDay: number | null;
+  accountId?: string | null;
 }
 
 export interface FixedCommitmentSummaryItemDto {
@@ -15,10 +16,15 @@ export interface FixedCommitmentSummaryItemDto {
   name: string;
   amount: number;
   dueDay: number | null;
+  isPaid?: boolean;
 }
 
 export interface FixedCommitmentSummaryDto {
   month: string;
   totalAmount: number;
+  paidAmount: number;
+  paidCount: number;
+  pendingAmount: number;
+  pendingCount: number;
   items: FixedCommitmentSummaryItemDto[];
 }

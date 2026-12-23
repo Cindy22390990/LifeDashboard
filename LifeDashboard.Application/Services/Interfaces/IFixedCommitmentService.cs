@@ -9,4 +9,6 @@ public interface IFixedCommitmentService
     Task<FixedCommitmentDto> CreateAsync(Guid userId, CreateFixedCommitmentDto dto);
     Task UpdateAsync(Guid id, Guid userId, UpdateFixedCommitmentDto dto);
     Task DeleteAsync(Guid id, Guid userId);
+    Task MarkPaidAsync(Guid id, Guid userId, DateOnly paymentDate);
+    Task UnmarkPaidAsync(Guid id, Guid userId, DateOnly month);
 }

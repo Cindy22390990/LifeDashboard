@@ -43,6 +43,19 @@ public class FixedCommitmentRepository : IFixedCommitmentRepository
                 commitment.Id == id && commitment.UserId == userId);
     }
 
+    public async Task<IReadOnlyList<Transaction>> GetPaymentsAsync(
+        Guid userId,
+        DateOnly month)
+    {
+        return await _context.Transactions
+            .AsNoTracking()
+            .Where(transaction =>
+                transaction.UserId == userId &&
+                transaction.FixedCommitmentId.HasValue &&
+                transaction.FixedCommitmentMonth == month)
+            .ToListAsync();
+    }
+
     public async Task AddAsync(FixedCommitment fixedCommitment)
     {
         await _context.FixedCommitments.AddAsync(fixedCommitment);
