@@ -28,6 +28,7 @@ describe('usePreferenceQuery', () => {
   it('loads the preference from the client with the V4 preference key', async () => {
     const preference: PreferenceDto = {
       defaultExpenseAccountId: 'account-id',
+      defaultExpenseCategoryId: null,
     };
     const getPreference = vi
       .spyOn(dashboardV4Client, 'getPreference')

@@ -42,6 +42,26 @@ public sealed class UserPreferenceValidator
         }
     }
 
+    public async Task ValidateDefaultExpenseCategoryAsync(
+        Guid userId,
+        Guid? defaultExpenseCategoryId)
+    {
+        if (!defaultExpenseCategoryId.HasValue)
+        {
+            return;
+        }
+
+        var category = await _categoryRepository.GetByIdAsync(
+            defaultExpenseCategoryId.Value,
+            userId);
+
+        if (category is null || !category.SupportsExpense)
+        {
+            throw new ArgumentException(
+                "預設支出分類必須是您的分類，且支援支出。");
+        }
+    }
+
     public async Task ValidateDefaultExpenseAccountAsync(
         Guid userId,
         Guid? defaultExpenseAccountId,

@@ -51,4 +51,26 @@ public sealed class V4PreferencesController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPut("default-expense-category")]
+    [ProducesResponseType(typeof(UserPreferenceReadDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<UserPreferenceReadDto>> SetDefaultExpenseCategory(
+        [FromBody] SetDefaultExpenseCategoryRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _preferenceService.SetDefaultExpenseCategoryAsync(
+                User.GetUserId(),
+                request.DefaultExpenseCategoryId,
+                cancellationToken);
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

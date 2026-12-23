@@ -111,6 +111,11 @@ public interface IUserPreferenceService
         Guid? defaultExpenseAccountId,
         CancellationToken cancellationToken);
 
+    Task<UserPreferenceReadDto> SetDefaultExpenseCategoryAsync(
+        Guid userId,
+        Guid? defaultExpenseCategoryId,
+        CancellationToken cancellationToken);
+
     Task ClearDefaultExpenseAccountIfMatchesAsync(
         Guid userId,
         Guid accountId,

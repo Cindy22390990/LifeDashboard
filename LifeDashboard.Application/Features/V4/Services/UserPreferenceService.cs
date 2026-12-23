@@ -25,7 +25,9 @@ public sealed class UserPreferenceService : IUserPreferenceService
             userId,
             cancellationToken);
 
-        return new UserPreferenceReadDto(preference?.DefaultExpenseAccountId);
+        return new UserPreferenceReadDto(
+            preference?.DefaultExpenseAccountId,
+            preference?.DefaultCategoryId);
     }
 
     public async Task SaveAsync(
@@ -85,7 +87,34 @@ public sealed class UserPreferenceService : IUserPreferenceService
             updatedPreference,
             cancellationToken);
 
-        return new UserPreferenceReadDto(defaultExpenseAccountId);
+        return new UserPreferenceReadDto(
+            defaultExpenseAccountId,
+            updatedPreference.DefaultCategoryId);
+    }
+
+    public async Task<UserPreferenceReadDto> SetDefaultExpenseCategoryAsync(
+        Guid userId,
+        Guid? defaultExpenseCategoryId,
+        CancellationToken cancellationToken)
+    {
+        await _validator.ValidateDefaultExpenseCategoryAsync(
+            userId,
+            defaultExpenseCategoryId);
+
+        var preference = await _preferenceRepository.GetByUserIdAsync(
+            userId,
+            cancellationToken);
+
+        await _preferenceRepository.SaveAsync(
+            new UserPreference(
+                userId,
+                preference?.DefaultExpenseAccountId,
+                defaultExpenseCategoryId),
+            cancellationToken);
+
+        return new UserPreferenceReadDto(
+            preference?.DefaultExpenseAccountId,
+            defaultExpenseCategoryId);
     }
 
     public async Task ClearDefaultExpenseAccountIfMatchesAsync(
