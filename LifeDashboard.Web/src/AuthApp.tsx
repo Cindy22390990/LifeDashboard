@@ -8,7 +8,6 @@ import {
 import App from './App';
 import { useAuthStore } from './application/stores/authStore';
 import { apiDashboardDataSource } from './infrastructure/dashboard/api/ApiDashboardDataSource';
-import DashboardV3Page from './presentation/pages/DashboardV3Page';
 import HomePage from './presentation/pages/HomePage';
 import PlanPage from './presentation/pages/PlanPage';
 import MePage from './presentation/pages/MePage';
@@ -71,10 +70,6 @@ export default function AuthApp() {
               <Route
                 path="/dashboard"
                 element={<HomePage />}
-              />
-              <Route
-                path="/dashboard-v3"
-                element={<DashboardV3Page dataSource={apiDashboardDataSource} />}
               />
               <Route
                 path="/dashboard-v4/transactions"
