@@ -254,26 +254,91 @@ describe('TransactionsPage read flow', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('shows the API error detail and disables dialog actions while pending', async () => {
+  it('maps V4 ProblemDetails delete errors to Traditional Chinese and disables dialog actions while pending', async () => {
     loadTransaction();
     await renderPage();
 
     act(() => getDeleteButton()?.click());
     mocks.deleteMutation.error = new ApiError({
       status: 409,
-      type: 'conflict',
+      type: 'https://api.lifedashboard/errors/conflict',
       title: 'Conflict',
-      detail: '關聯目標的交易不可直接刪除。',
+      detail: 'The operation conflicts with the current state of the resource.',
     });
     mocks.deleteMutation.isPending = true;
     await rerenderPage();
 
     expect(container.querySelector('[role="alert"]')?.textContent)
-      .toBe('關聯目標的交易不可直接刪除。');
+      .toBe('此交易目前無法刪除。');
     const buttons = Array.from(
       container.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
     );
     expect(buttons).toHaveLength(2);
     expect(buttons.every((button) => button.disabled)).toBe(true);
   });
+
+  it.each([
+    [
+      'insufficient-balance',
+      new ApiError({
+        status: 400,
+        type: 'https://api.lifedashboard/errors/insufficient-balance',
+        title: 'Insufficient Balance',
+        detail: 'Account balance is insufficient for this expense.',
+      }),
+      '帳戶餘額不足，無法完成刪除。',
+    ],
+    [
+      'concurrency-conflict',
+      new ApiError({
+        status: 409,
+        type: 'https://api.lifedashboard/errors/concurrency-conflict',
+        title: 'Data Conflict',
+        detail: 'The account data changed before the transaction was completed.',
+      }),
+      '資料已被其他操作更新，請重新載入後再試。',
+    ],
+    [
+      'not-found',
+      new ApiError({
+        status: 404,
+        type: 'https://api.lifedashboard/errors/not-found',
+        title: 'Not Found',
+        detail: 'The requested resource was not found.',
+      }),
+      '找不到此筆交易，可能已被刪除。',
+    ],
+    [
+      'network error',
+      new ApiError({
+        type: 'about:blank',
+        title: 'Network Error',
+        detail: 'The server could not be reached. Please try again.',
+      }),
+      'The server could not be reached. Please try again.',
+    ],
+    [
+      'unexpected API error',
+      new ApiError({
+        status: 500,
+        type: 'https://api.lifedashboard/errors/internal-server-error',
+        title: 'Internal Server Error',
+        detail: 'An unexpected server error occurred.',
+      }),
+      '無法刪除交易，請稍後再試。',
+    ],
+  ])(
+    'displays mapped delete error message for %s',
+    async (_label, error, expectedMessage) => {
+      loadTransaction();
+      await renderPage();
+
+      act(() => getDeleteButton()?.click());
+      mocks.deleteMutation.error = error;
+      await rerenderPage();
+
+      expect(container.querySelector('[role="alert"]')?.textContent)
+        .toBe(expectedMessage);
+    },
+  );
 });

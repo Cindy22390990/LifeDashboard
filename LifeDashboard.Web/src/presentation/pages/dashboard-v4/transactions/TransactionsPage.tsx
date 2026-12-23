@@ -8,6 +8,7 @@ import { useDebouncedValue } from '../../../../hooks/useDebouncedValue';
 import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
 import { useTransactionsReadQuery } from '../../../../hooks/dashboardV4/useTransactionsReadQuery';
 import { useDeleteTransactionMutation } from '../../../../hooks/dashboardV4/useDeleteTransactionMutation';
+import type { ApiError } from '../../../../api/dashboardV4/apiError';
 import {
   mapTransactionDateGroups,
   mapTransactionListResponse,
@@ -21,6 +22,30 @@ const SEARCH_DEBOUNCE_MS = 350;
 function getCurrentMonth(): string {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getDeleteErrorMessage(error: ApiError): string {
+  if (error.type.endsWith('/insufficient-balance')) {
+    return '帳戶餘額不足，無法完成刪除。';
+  }
+
+  if (error.type.endsWith('/concurrency-conflict')) {
+    return '資料已被其他操作更新，請重新載入後再試。';
+  }
+
+  if (error.status === 409 || error.type.endsWith('/conflict')) {
+    return '此交易目前無法刪除。';
+  }
+
+  if (error.status === 404 || error.type.endsWith('/not-found')) {
+    return '找不到此筆交易，可能已被刪除。';
+  }
+
+  if (error.status === undefined) {
+    return error.detail;
+  }
+
+  return '無法刪除交易，請稍後再試。';
 }
 
 export function TransactionsPage() {
@@ -251,7 +276,7 @@ export function TransactionsPage() {
             </p>
             {deleteMutation.error && (
               <p className="transaction-delete-dialog__error" role="alert">
-                {deleteMutation.error.detail}
+                {getDeleteErrorMessage(deleteMutation.error)}
               </p>
             )}
             <div className="transaction-delete-dialog__actions">
