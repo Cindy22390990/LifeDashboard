@@ -1,21 +1,36 @@
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
+import { useState } from 'react';
+import { formatCurrency } from '../../../../i18n/formatters';
 import { useBudgetRadarReadQuery } from '../../../../hooks/dashboardV4/useBudgetRadarReadQuery';
+import { useLivingBudgetQuery } from '../../../../hooks/dashboardV4/useLivingBudget';
 import { DashboardCard } from '../../../components/dashboard-v4/common/DashboardCard';
 import { MetricCard } from '../../../components/dashboard-v4/common/MetricCard';
 import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
-import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
+import { CategoryLimitsCard } from './CategoryLimitsCard';
+import { LivingBudgetDialog } from './LivingBudgetDialog';
+import { LivingBudgetOverview } from './LivingBudgetOverview';
+import './BudgetPage.css';
+
+function shiftDate(date: string, days: number) {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
 
 export function BudgetPage() {
+  // null 代表檢視本期。
+  const [viewedDate, setViewedDate] = useState<string | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const date = new Date();
   const currentDate = [
     date.getFullYear(),
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
+  const periodDate = viewedDate ?? currentDate;
+  const livingQuery = useLivingBudgetQuery(currentDate, periodDate);
+  const living = livingQuery.data;
   const budgetRadarQuery = useBudgetRadarReadQuery(currentDate);
   const radarState = budgetRadarQuery.data;
   const error = budgetRadarQuery.error?.detail;
-  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const isLoading = budgetRadarQuery.isLoading;
   const isEmpty = radarState
     && radarState.recordedIncome === 0
@@ -30,22 +45,74 @@ export function BudgetPage() {
     && (radarState.goalPurchaseCount === null
       || radarState.goalPurchaseCount === 0);
   const formatMoney = (amount: number) =>
-    formatSensitiveMoney(amount, 'zh-TW', isAmountHidden);
+    formatCurrency(amount, 'zh-TW');
 
   return (
     <main className="v4-feature-page">
       <FeaturePageHeader
-        description="此頁呈現 Budget Radar 已有資料來源的週期與交易摘要，不推算尚無資料來源的預算額度。"
+        description="掌握本期的生活預算、每日安全額度與分類額度。"
         title="預算"
       />
+      {livingQuery.isPending && <p role="status">載入生活預算中…</p>}
+      {livingQuery.isError && (
+        <div>
+          <p role="alert">無法載入生活預算：{livingQuery.error.detail}</p>
+          <button onClick={() => void livingQuery.refetch()} type="button">
+            重新載入生活預算
+          </button>
+        </div>
+      )}
+      {living?.isEnabled && (
+        <div className="budget-page__toolbar">
+          <button
+            aria-label="上一個預算週期"
+            onClick={() => setViewedDate(shiftDate(living.periodStartDate, -1))}
+            type="button"
+          >
+            ‹
+          </button>
+          <strong>
+            {living.periodStartDate} ~ {living.periodEndDate}
+            {living.isCurrentPeriod && '（本期）'}
+          </strong>
+          <button
+            aria-label="下一個預算週期"
+            disabled={living.isCurrentPeriod}
+            onClick={() => setViewedDate(shiftDate(living.periodEndDate, 1))}
+            type="button"
+          >
+            ›
+          </button>
+          <button onClick={() => setIsDialogOpen(true)} type="button">設定</button>
+        </div>
+      )}
+      {living?.isEnabled && !living.isCurrentPeriod && (
+        <p role="status">過去週期以目前設定的預期收入與預算上限計算。</p>
+      )}
+      {living?.isEnabled && living.uncategorizedCount > 0 && (
+        <p role="alert">
+          本期有 {living.uncategorizedCount} 筆未分類支出（共
+          {' '}{formatMoney(living.uncategorizedAmount)}），可能影響分類額度的準確度。
+        </p>
+      )}
       <div className="v4-feature-grid">
+        {living?.isEnabled && (
+          <LivingBudgetOverview budget={living} formatMoney={formatMoney} />
+        )}
+        {!livingQuery.isPending && !living?.isEnabled && (
+        <>
         <DashboardCard id="budget-mode" title="預算模式與週期">
           <p>
             <strong>普通記帳模式（預設）</strong>
           </p>
           <p role="status">
-            生活預算模式的啟用設定尚未提供；本頁不會切換或保存預算模式。
+            啟用生活預算模式後，會依預期收入、固定支出與生活預算計算每日安全額度。
           </p>
+          {living && (
+            <button onClick={() => setIsDialogOpen(true)} type="button">
+              開啟生活預算模式
+            </button>
+          )}
           <p role="status">
             本期週期：{radarState
               ? `${radarState.periodStartDate} ~ ${radarState.periodEndDate}`
@@ -96,7 +163,7 @@ export function BudgetPage() {
           ) : (
             <>
               <p role="status">
-                目前缺少目標預留與計畫支出的權威資料，因此不顯示可支配餘額、每日安全額度或預算健康判斷。
+                普通記帳模式不顯示可支配餘額、每日安全額度或預算健康判斷。
               </p>
               <div className="metric-card-grid">
                 {radarState.goalPurchaseExpenseTotal !== null && (
@@ -140,12 +207,22 @@ export function BudgetPage() {
             </>
           )}
         </DashboardCard>
-        <DashboardCard id="category-budgets" title="分類預算進度">
-          <p role="status">
-            分類額度的讀取、設定與歷史建議目前尚無 API 支援；無法確認是否已有分類額度，因此不顯示假清單或建議。
-          </p>
-        </DashboardCard>
+        </>
+        )}
+        <CategoryLimitsCard
+          currentDate={currentDate}
+          formatMoney={formatMoney}
+          livingLimit={living?.livingLimit ?? null}
+          periodDate={periodDate}
+        />
       </div>
+      {isDialogOpen && living && (
+        <LivingBudgetDialog
+          budget={living}
+          formatMoney={formatMoney}
+          onClose={() => setIsDialogOpen(false)}
+        />
+      )}
     </main>
   );
 }

@@ -65,7 +65,12 @@ export function ReportsPage() {
 
   const changeMonth = (offset: number) => {
     const nextMonth = new Date(period.year, period.month - 1 + offset, 1);
-    setSelectedDate(nextMonth);
+    const today = new Date();
+    const isCurrentMonth =
+      nextMonth.getFullYear() === today.getFullYear()
+      && nextMonth.getMonth() === today.getMonth();
+    // 回到本月時用今天，否則「本週」會變成 1 號那一週。
+    setSelectedDate(isCurrentMonth ? today : nextMonth);
   };
 
   const retry = () => {
@@ -78,14 +83,12 @@ export function ReportsPage() {
         rangeType,
         period,
         locale,
-        isAmountHidden,
       )
     : undefined;
   const dailyExpenses = report
     ? toDailyExpenseChartData(
         report.dailyExpenses,
         locale,
-        isAmountHidden,
       )
     : [];
   const categories = report
@@ -93,7 +96,6 @@ export function ReportsPage() {
         expenseCategories,
         report.totalExpense,
         locale,
-        isAmountHidden,
       )
     : [];
   const accountBalanceTrend = toAccountBalanceTrendChartData(

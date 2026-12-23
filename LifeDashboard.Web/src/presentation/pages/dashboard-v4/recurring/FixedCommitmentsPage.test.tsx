@@ -27,6 +27,10 @@ const mocks = vi.hoisted(() => ({
     data: {
       month: '2026-12',
       totalAmount: 0,
+      paidAmount: 0,
+      paidCount: 0,
+      pendingAmount: 0,
+      pendingCount: 0,
       items: [],
     } as FixedCommitmentSummaryDto | undefined,
     error: undefined as ApiError | undefined,
@@ -46,6 +50,11 @@ const mocks = vi.hoisted(() => ({
     mutate: vi.fn(),
     reset: vi.fn(),
   },
+  paidMutation: {
+    error: undefined as ApiError | undefined,
+    isPending: false,
+    mutate: vi.fn(),
+  },
   deleteMutation: {
     error: undefined as ApiError | undefined,
     isPending: false,
@@ -56,6 +65,17 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../../../hooks/dashboardV4/useFixedCommitmentsReadQuery', () => ({
   useFixedCommitmentsReadQuery: () => mocks.query,
+}));
+
+vi.mock('../../../../hooks/dashboardV4/useAccountsReadQuery', () => ({
+  useAccountsReadQuery: () => ({
+    data: { items: [{ id: 'bank', name: '華南銀行' }] },
+    isPending: false,
+  }),
+}));
+
+vi.mock('../../../../hooks/dashboardV4/useSetFixedCommitmentPaidMutation', () => ({
+  useSetFixedCommitmentPaidMutation: () => mocks.paidMutation,
 }));
 
 vi.mock('../../../../hooks/dashboardV4/useFixedCommitmentSummaryQuery', () => ({
@@ -87,6 +107,10 @@ describe('FixedCommitmentsPage', () => {
     mocks.summary.data = {
       month: '2026-12',
       totalAmount: 0,
+      paidAmount: 0,
+      paidCount: 0,
+      pendingAmount: 0,
+      pendingCount: 0,
       items: [],
     };
     mocks.summary.error = undefined;
@@ -151,7 +175,7 @@ describe('FixedCommitmentsPage', () => {
     await renderPage();
 
     expect(container.querySelector('[role="status"]')?.textContent)
-      .toBe('正在載入固定責任…');
+      .toBe('正在載入固定支出…');
   });
 
   it('renders the API error detail', async () => {
@@ -159,7 +183,7 @@ describe('FixedCommitmentsPage', () => {
       status: 500,
       type: 'server-error',
       title: 'Server Error',
-      detail: '固定責任讀取失敗。',
+      detail: '固定支出讀取失敗。',
     });
     mocks.query.isError = true;
     mocks.query.isPending = false;
@@ -167,7 +191,7 @@ describe('FixedCommitmentsPage', () => {
     await renderPage();
 
     expect(container.querySelector('[role="alert"]')?.textContent)
-      .toBe('固定責任讀取失敗。');
+      .toBe('固定支出讀取失敗。');
   });
 
   it('renders the empty state', async () => {
@@ -178,7 +202,7 @@ describe('FixedCommitmentsPage', () => {
     await renderPage();
 
     expect(container.querySelector('[role="status"]')?.textContent)
-      .toBe('目前沒有固定責任。');
+      .toBe('目前沒有固定支出。');
   });
 
   it('renders the fields returned by the existing API', async () => {
@@ -198,18 +222,22 @@ describe('FixedCommitmentsPage', () => {
 
     expect(container.querySelectorAll('li')).toHaveLength(1);
     expect(container.textContent).toContain('房租');
-    expect(container.textContent).toContain('12000.00');
+    expect(container.textContent).toContain('$12,000.00');
     expect(container.textContent).toContain('租金');
     expect(container.textContent).toContain('2026-01 至 2026-12');
-    expect(container.textContent).toContain('到期日：每月 10 日');
+    expect(container.textContent).toContain('每月 10 日');
     expect(container.querySelectorAll('button')).toHaveLength(3);
-    expect(container.textContent).toContain('新增固定責任');
+    expect(container.textContent).toContain('新增固定支出');
   });
 
   it('renders the current-month fixed commitment summary total', async () => {
     mocks.summary.data = {
       month: '2027-04',
       totalAmount: 12_390,
+      paidAmount: 0,
+      paidCount: 0,
+      pendingAmount: 0,
+      pendingCount: 0,
       items: [],
     };
     await renderPage();
@@ -218,16 +246,60 @@ describe('FixedCommitmentsPage', () => {
     expect(container.textContent).toContain('$12,390.00');
   });
 
+  it('toggles paid status for active commitments that have a debit account', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 27, 12) });
+    try {
+      const base = {
+        monthlyAmount: 100,
+        commitmentType: 1 as const,
+        startMonth: '2026-01-01',
+        endMonth: null,
+        dueDay: 28,
+      };
+      mocks.query.data = [
+        { ...base, id: 'pending', name: '串流', accountId: 'bank' },
+        { ...base, id: 'paid', name: '房租', accountId: 'bank' },
+        { ...base, id: 'no-account', name: '電信', accountId: null },
+        { ...base, id: 'inactive', name: '未來', accountId: 'bank' },
+      ];
+      mocks.query.isPending = false;
+      mocks.query.isSuccess = true;
+      mocks.summary.data!.items = ['pending', 'paid', 'no-account'].map((id) => ({
+        id, name: id, amount: 100, dueDay: 28, isPaid: id === 'paid',
+      }));
+      mocks.paidMutation.mutate.mockReset();
+      await renderPage();
+
+      const boxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+      expect(boxes).toHaveLength(4);
+      expect(boxes[3].disabled).toBe(true);
+      expect(container.textContent).toContain('請先按「編輯」選擇扣款帳戶');
+      expect(boxes[2].disabled).toBe(true);
+      expect(container.textContent).toContain('華南銀行 · 待扣款（明天到期）');
+      expect(container.textContent).toContain('華南銀行 · 已繳納');
+      expect(container.textContent).toContain('本月未生效');
+
+      act(() => boxes[0].click());
+      act(() => boxes[1].click());
+      expect(mocks.paidMutation.mutate.mock.calls).toEqual([
+        [{ id: 'pending', paid: true, date: '2026-12-27' }],
+        [{ id: 'paid', paid: false, date: '2026-12-27' }],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('submits the create form using only the API-supported fields', async () => {
     await renderPage();
 
     const createButton = Array.from(container.querySelectorAll('button'))
-      .find((button) => button.textContent?.includes('新增固定責任'));
+      .find((button) => button.textContent?.includes('新增固定支出'));
     expect(createButton).not.toBeUndefined();
     act(() => createButton?.click());
 
     const dialog = container.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain('新增固定責任');
+    expect(dialog?.textContent).toContain('新增固定支出');
     const nameInput = container.querySelector<HTMLInputElement>(
       '[role="dialog"] input[name="name"]',
     );
@@ -252,12 +324,16 @@ describe('FixedCommitmentsPage', () => {
     setValue(nameInput!, ' 房租 ');
     setValue(amountInput!, '12000');
     setValue(typeSelect!, '2');
+    setValue(
+      container.querySelector<HTMLSelectElement>('select[name="accountId"]')!,
+      'bank',
+    );
     setValue(months[0], '2026-12');
     setValue(months[1], '2027-11');
     setValue(dueDayInput!, '10');
 
     const submitButton = Array.from(container.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === '建立固定責任');
+      .find((button) => button.textContent?.trim() === '建立固定支出');
     act(() => submitButton?.click());
 
     expect(mocks.createMutation.mutate).toHaveBeenCalledWith(
@@ -268,6 +344,7 @@ describe('FixedCommitmentsPage', () => {
         startMonth: '2026-12-01',
         endMonth: '2027-11-01',
         dueDay: 10,
+        accountId: 'bank',
       },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
@@ -299,7 +376,7 @@ describe('FixedCommitmentsPage', () => {
     act(() => editButton?.click());
 
     const dialog = container.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain('編輯固定責任');
+    expect(dialog?.textContent).toContain('編輯固定支出');
     const nameInput = container.querySelector<HTMLInputElement>(
       '[role="dialog"] input[name="name"]',
     );
@@ -342,6 +419,7 @@ describe('FixedCommitmentsPage', () => {
           startMonth: '2026-12-01',
           endMonth: null,
           dueDay: 25,
+          accountId: null,
         },
       },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
@@ -443,13 +521,13 @@ describe('FixedCommitmentsPage', () => {
       status: 404,
       type: 'not-found',
       title: 'Not Found',
-      detail: '找不到指定的固定責任。',
+      detail: '找不到指定的固定支出。',
     });
     await rerenderPage();
 
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
     expect(container.querySelector('[role="alert"]')?.textContent)
-      .toBe('找不到指定的固定責任。');
+      .toBe('找不到指定的固定支出。');
   });
 
   it('disables confirm and cancel while deletion is pending', async () => {

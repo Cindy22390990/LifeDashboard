@@ -7,6 +7,8 @@ import { useFixedCommitmentsReadQuery } from '../../../../hooks/dashboardV4/useF
 import { useCreateFixedCommitmentMutation } from '../../../../hooks/dashboardV4/useCreateFixedCommitmentMutation';
 import { useUpdateFixedCommitmentMutation } from '../../../../hooks/dashboardV4/useUpdateFixedCommitmentMutation';
 import { useDeleteFixedCommitmentMutation } from '../../../../hooks/dashboardV4/useDeleteFixedCommitmentMutation';
+import { useAccountsReadQuery } from '../../../../hooks/dashboardV4/useAccountsReadQuery';
+import { useSetFixedCommitmentPaidMutation } from '../../../../hooks/dashboardV4/useSetFixedCommitmentPaidMutation';
 import { useFixedCommitmentSummaryQuery } from '../../../../hooks/dashboardV4/useFixedCommitmentSummaryQuery';
 import type { FixedCommitmentReadDto } from '../../../../api/dashboard-v4/dto/fixedCommitmentsReadDto';
 import './FixedCommitmentsPage.css';
@@ -32,6 +34,7 @@ interface CreateFormDraft {
   startMonth: string;
   endMonth: string;
   dueDay: string;
+  accountId: string;
 }
 
 type FixedCommitmentDialogState =
@@ -41,6 +44,21 @@ type FixedCommitmentDialogState =
 function getCurrentMonth() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getToday() {
+  return `${getCurrentMonth()}-${String(new Date().getDate()).padStart(2, '0')}`;
+}
+
+function getPendingLabel(dueDay: number | null) {
+  if (dueDay === null) return '待扣款';
+  const now = new Date();
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const days = Math.min(dueDay, lastDay) - now.getDate();
+  if (days < 0) return `待扣款（已逾期 ${-days} 天）`;
+  if (days === 0) return '待扣款（今天到期）';
+  if (days === 1) return '待扣款（明天到期）';
+  return '待扣款';
 }
 
 function formatAmount(amount: number) {
@@ -57,7 +75,16 @@ export function FixedCommitmentsPage() {
   const createMutation = useCreateFixedCommitmentMutation();
   const updateMutation = useUpdateFixedCommitmentMutation();
   const deleteMutation = useDeleteFixedCommitmentMutation();
-  const commitments = commitmentsQuery.data ?? [];
+  const paidMutation = useSetFixedCommitmentPaidMutation();
+  const accountsQuery = useAccountsReadQuery();
+  const accounts = accountsQuery.data?.items ?? [];
+  const summaryItems = new Map(
+    summaryQuery.data?.items.map((item) => [item.id, item]),
+  );
+  // 本月生效的排前面，再依到期日排序；未設定到期日的排最後。
+  const commitments = [...(commitmentsQuery.data ?? [])].sort((left, right) =>
+    Number(summaryItems.has(right.id)) - Number(summaryItems.has(left.id))
+    || (left.dueDay ?? 32) - (right.dueDay ?? 32));
   const [dialogState, setDialogState] =
     useState<FixedCommitmentDialogState | null>(null);
   const [draft, setDraft] = useState<CreateFormDraft | null>(null);
@@ -82,6 +109,7 @@ export function FixedCommitmentsPage() {
       startMonth: getCurrentMonth(),
       endMonth: '',
       dueDay: '',
+      accountId: '',
     });
     setDialogState({ mode: 'create' });
   };
@@ -97,6 +125,7 @@ export function FixedCommitmentsPage() {
       startMonth: commitment.startMonth.slice(0, 7),
       endMonth: commitment.endMonth?.slice(0, 7) ?? '',
       dueDay: commitment.dueDay === null ? '' : String(commitment.dueDay),
+      accountId: commitment.accountId ?? '',
     });
     setDialogState({ mode: 'edit', commitment });
   };
@@ -163,7 +192,7 @@ export function FixedCommitmentsPage() {
     const name = draft.name.trim();
     const monthlyAmount = Number(draft.monthlyAmount);
     if (!name) {
-      setValidationError('請輸入固定責任名稱。');
+      setValidationError('請輸入固定支出名稱。');
       return;
     }
 
@@ -191,6 +220,7 @@ export function FixedCommitmentsPage() {
       startMonth: `${draft.startMonth}-01`,
       endMonth: draft.endMonth ? `${draft.endMonth}-01` : null,
       dueDay,
+      accountId: draft.accountId || null,
     };
 
     if (dialogState.mode === 'create') {
@@ -206,7 +236,7 @@ export function FixedCommitmentsPage() {
   return (
     <main className="v4-feature-page fixed-commitments-page">
       <FeaturePageHeader
-        description="檢視目前設定的固定責任。"
+        description="管理每月固定支出，並標記本月是否已繳納。"
         title="固定支出"
       />
       <DashboardCard id="fixed-commitments-summary" title="本月固定支出">
@@ -217,7 +247,20 @@ export function FixedCommitmentsPage() {
           </p>
         )}
         {summaryQuery.isSuccess && (
-          <strong>{formatAmount(summaryQuery.data.totalAmount)}</strong>
+          <dl className="fixed-commitments-page__summary">
+            <div>
+              <dt>本月固定總額</dt>
+              <dd>{formatAmount(summaryQuery.data.totalAmount)}</dd>
+            </div>
+            <div>
+              <dt>已繳納（{summaryQuery.data.paidCount}）</dt>
+              <dd>{formatAmount(summaryQuery.data.paidAmount)}</dd>
+            </div>
+            <div>
+              <dt>待扣款（{summaryQuery.data.pendingCount}）</dt>
+              <dd>{formatAmount(summaryQuery.data.pendingAmount)}</dd>
+            </div>
+          </dl>
         )}
       </DashboardCard>
       <div className="fixed-commitments-page__toolbar">
@@ -226,60 +269,106 @@ export function FixedCommitmentsPage() {
           onClick={openCreateDialog}
           type="button"
         >
-          ＋ 新增固定責任
+          ＋ 新增固定支出
         </button>
       </div>
-      <DashboardCard id="fixed-commitments-list" title="固定責任清單">
+      <DashboardCard id="fixed-commitments-list" title="固定支出清單">
+        {paidMutation.error && (
+          <p className="fixed-commitments-dialog__error" role="alert">
+            {paidMutation.error.detail || '無法更新繳納狀態，請稍後再試。'}
+          </p>
+        )}
         {commitmentsQuery.isPending && (
-          <p role="status">正在載入固定責任…</p>
+          <p role="status">正在載入固定支出…</p>
         )}
         {commitmentsQuery.isError && (
           <p role="alert">
-            {commitmentsQuery.error.detail || '無法載入固定責任，請稍後再試。'}
+            {commitmentsQuery.error.detail || '無法載入固定支出，請稍後再試。'}
           </p>
         )}
         {commitmentsQuery.isSuccess && commitments.length === 0 && (
-          <p role="status">目前沒有固定責任。</p>
+          <p role="status">目前沒有固定支出。</p>
         )}
         {commitments.length > 0 && (
-          <ul>
-            {commitments.map((commitment) => (
-              <li key={commitment.id}>
-                <div className="fixed-commitments-page__item-heading">
-                  <h3>{commitment.name}</h3>
-                  <button
-                    className="fixed-commitments-page__edit-button"
-                    onClick={() => openEditDialog(commitment)}
-                    type="button"
-                  >
-                    編輯
-                  </button>
-                  <button
-                    className="fixed-commitments-page__delete-button"
-                    onClick={() => openDeleteConfirmation(commitment)}
-                    type="button"
-                  >
-                    刪除
-                  </button>
-                </div>
-                <p>每月金額：{commitment.monthlyAmount.toFixed(2)}</p>
-                <p>
-                  到期日：
-                  {commitment.dueDay === null
-                    ? '未設定'
-                    : `每月 ${commitment.dueDay} 日`}
-                </p>
-                <p>
-                  類型：{commitmentTypeLabels[commitment.commitmentType]}
-                </p>
-                <p>
-                  期間：{commitment.startMonth.slice(0, 7)}
-                  {commitment.endMonth
-                    ? ` 至 ${commitment.endMonth.slice(0, 7)}`
-                    : ' 起，無結束月份'}
-                </p>
-              </li>
-            ))}
+          <ul className="fixed-commitments-page__list">
+            {commitments.map((commitment) => {
+              // 只有本月生效的項目才會出現在摘要中，也才能標記繳納。
+              const monthItem = summaryItems.get(commitment.id);
+              const isPaid = monthItem?.isPaid ?? false;
+              const accountName = accounts.find(
+                (account) => account.id === commitment.accountId,
+              )?.name;
+              return (
+                <li className="fixed-commitments-page__item" key={commitment.id}>
+                  <input
+                    aria-label={`${commitment.name} 本月已繳納`}
+                    checked={isPaid}
+                    disabled={
+                      !monthItem
+                      || paidMutation.isPending
+                      || (!isPaid && !commitment.accountId)
+                    }
+                    onChange={(event) => paidMutation.mutate({
+                      id: commitment.id,
+                      paid: event.target.checked,
+                      date: getToday(),
+                    })}
+                    type="checkbox"
+                  />
+                  <div className="fixed-commitments-page__item-content">
+                    <h3>{commitment.name}</h3>
+                    <p>
+                      {commitment.accountId
+                        ? accountName ?? '帳戶已停用'
+                        : '未設定扣款帳戶'}
+                      {' · '}
+                      {monthItem
+                        ? isPaid
+                          ? '已繳納'
+                          : getPendingLabel(commitment.dueDay)
+                        : '本月未生效'}
+                    </p>
+                    <p>
+                      {commitmentTypeLabels[commitment.commitmentType]}
+                      {' · '}
+                      {commitment.startMonth.slice(0, 7)}
+                      {commitment.endMonth
+                        ? ` 至 ${commitment.endMonth.slice(0, 7)}`
+                        : ' 起'}
+                    </p>
+                    {monthItem && !isPaid && !commitment.accountId && (
+                      <p className="fixed-commitments-page__hint">
+                        請先按「編輯」選擇扣款帳戶，才能標記已繳納。
+                      </p>
+                    )}
+                  </div>
+                  <div className="fixed-commitments-page__item-amount">
+                    <strong>{formatAmount(commitment.monthlyAmount)}</strong>
+                    <span>
+                      {commitment.dueDay === null
+                        ? '未設定到期日'
+                        : `每月 ${commitment.dueDay} 日`}
+                    </span>
+                  </div>
+                  <div className="fixed-commitments-page__item-actions">
+                    <button
+                      className="fixed-commitments-page__edit-button"
+                      onClick={() => openEditDialog(commitment)}
+                      type="button"
+                    >
+                      編輯
+                    </button>
+                    <button
+                      className="fixed-commitments-page__delete-button"
+                      onClick={() => openDeleteConfirmation(commitment)}
+                      type="button"
+                    >
+                      刪除
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </DashboardCard>
@@ -302,10 +391,10 @@ export function FixedCommitmentsPage() {
           >
             <div className="fixed-commitments-dialog__heading">
               <h2 id="fixed-commitments-dialog-title">
-                {dialogState.mode === 'create' ? '新增固定責任' : '編輯固定責任'}
+                {dialogState.mode === 'create' ? '新增固定支出' : '編輯固定支出'}
               </h2>
               <button
-                aria-label="關閉固定責任視窗"
+                aria-label="關閉固定支出視窗"
                 disabled={isPending}
                 onClick={closeDialog}
                 type="button"
@@ -357,6 +446,28 @@ export function FixedCommitmentsPage() {
                 />
               </label>
               <label>
+                扣款帳戶（標記已繳納時從此帳戶扣款）
+                <select
+                  disabled={isPending || accountsQuery.isPending}
+                  name="accountId"
+                  onChange={(event) => updateDraft({ accountId: event.target.value })}
+                  value={draft.accountId}
+                >
+                  <option value="">未設定</option>
+                  {draft.accountId
+                    && !accounts.some((account) => account.id === draft.accountId) && (
+                    <option value={draft.accountId}>
+                      {accountsQuery.isPending ? '載入中…' : '帳戶已停用'}
+                    </option>
+                  )}
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
                 類型
                 <select
                   disabled={isPending}
@@ -402,7 +513,7 @@ export function FixedCommitmentsPage() {
               {(validationError || mutationError) && (
                 <p className="fixed-commitments-dialog__error" role="alert">
                   {(validationError ?? mutationError?.detail) ||
-                    '無法儲存固定責任，請稍後再試。'}
+                    '無法儲存固定支出，請稍後再試。'}
                 </p>
               )}
               <div className="fixed-commitments-dialog__actions">
@@ -416,7 +527,7 @@ export function FixedCommitmentsPage() {
                 <button disabled={isPending} type="submit">
                   {isPending
                     ? dialogState.mode === 'create' ? '建立中…' : '儲存中…'
-                    : dialogState.mode === 'create' ? '建立固定責任' : '儲存變更'}
+                    : dialogState.mode === 'create' ? '建立固定支出' : '儲存變更'}
                 </button>
               </div>
             </form>
@@ -442,7 +553,7 @@ export function FixedCommitmentsPage() {
             role="dialog"
           >
             <div className="fixed-commitments-dialog__heading">
-              <h2 id="fixed-commitments-delete-title">刪除固定責任</h2>
+              <h2 id="fixed-commitments-delete-title">刪除固定支出</h2>
             </div>
             <p id="fixed-commitments-delete-description">
               確定要刪除「{commitmentToDelete.name}」嗎？此操作無法復原。
@@ -450,7 +561,7 @@ export function FixedCommitmentsPage() {
             {deleteMutation.error && (
               <p className="fixed-commitments-dialog__error" role="alert">
                 {deleteMutation.error.detail ||
-                  '無法刪除固定責任，請稍後再試。'}
+                  '無法刪除固定支出，請稍後再試。'}
               </p>
             )}
             <div className="fixed-commitments-dialog__actions">

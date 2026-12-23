@@ -190,7 +190,12 @@
   align-items: center;
   gap: 10px;
   padding: 14px 4px 0;
+  border: 0;
   border-top: 1px solid var(--v3-border);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .v3-navigation-drawer__profile > span:last-child {
@@ -215,6 +220,7 @@
 }
 
 .v3-navigation-drawer__item:focus-visible,
+.v3-navigation-drawer__profile:focus-visible,
 .v3-navigation-drawer__heading > button:focus-visible,
 .v3-navigation-drawer__language select:focus-visible {
   outline: 2px solid var(--v3-accent);

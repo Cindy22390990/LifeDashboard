@@ -320,6 +320,42 @@ describe('ReportsPage', () => {
     });
   });
 
+  it('uses today again after navigating back to the current month', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 23, 10) });
+    try {
+      const getReportRange = vi
+        .spyOn(dashboardV4Client, 'getReportRange')
+        .mockResolvedValue({
+          year: 2026,
+          month: 12,
+          totalIncome: 0,
+          totalExpense: 0,
+          balance: 0,
+          categories: [],
+          dailyExpenses: [],
+        });
+
+      const page = await renderPage();
+      const clickWhenReady = async (find: () => HTMLButtonElement | null) => {
+        await vi.waitFor(() => expect(find()?.disabled).toBe(false));
+        await act(async () => find()?.click());
+      };
+      const byLabel = (label: string) => () =>
+        page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+
+      await clickWhenReady(byLabel('上個月'));
+      await vi.waitFor(() => expect(getReportRange)
+        .toHaveBeenCalledWith(REPORT_RANGE_TYPES.Month, '2026-11-01'));
+      await clickWhenReady(byLabel('下個月'));
+      await clickWhenReady(() => getRangeButton(page, '本週'));
+
+      await vi.waitFor(() => expect(getReportRange)
+        .toHaveBeenLastCalledWith(REPORT_RANGE_TYPES.Week, '2026-12-23'));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('continues to render category and daily data after switching ranges', async () => {
     const now = new Date();
     vi.spyOn(dashboardV4Client, 'getReportRange').mockResolvedValue({

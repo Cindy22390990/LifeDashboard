@@ -73,6 +73,10 @@ export default function AuthApp() {
             <Route element={<DashboardShell />}>
               <Route
                 path="/dashboard"
+                element={<HomePage />}
+              />
+              <Route
+                path="/dashboard-v3"
                 element={<DashboardV3Page dataSource={apiDashboardDataSource} />}
               />
               <Route
@@ -85,20 +89,16 @@ export default function AuthApp() {
                 element={<AccountDetailPage />}
               />
               <Route path="/dashboard-v4/goals" element={<GoalsPage />} />
+              <Route path="/dashboard-v4/reports" element={<ReportsPage />} />
+              <Route path="/dashboard-v4/budget" element={<BudgetPage />} />
+              <Route path="/dashboard-v4/recurring" element={<FixedCommitmentsPage />} />
+              <Route path="/dashboard-v4/categories" element={<CategoriesPage />} />
+              <Route path="/dashboard-v4/settings" element={<SettingsPage />} />
+              <Route path="/dashboard-v4/plan" element={<PlanPage />} />
+              <Route path="/dashboard-v4/me" element={<MePage />} />
             </Route>
-            <Route
-              path="/dashboard-v3"
-              element={<Navigate to="/dashboard" replace />}
-            />
-            <Route path="/dashboard-v4" element={<Navigate to="/dashboard-v4/home" replace />} />
-            <Route path="/dashboard-v4/home" element={<HomePage />} />
-            <Route path="/dashboard-v4/reports" element={<ReportsPage />} />
-            <Route path="/dashboard-v4/budget" element={<BudgetPage />} />
-            <Route path="/dashboard-v4/recurring" element={<FixedCommitmentsPage />} />
-            <Route path="/dashboard-v4/categories" element={<CategoriesPage />} />
-            <Route path="/dashboard-v4/settings" element={<SettingsPage />} />
-            <Route path="/dashboard-v4/plan" element={<PlanPage />} />
-            <Route path="/dashboard-v4/me" element={<MePage />} />
+            <Route path="/dashboard-v4" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard-v4/home" element={<Navigate to="/dashboard" replace />} />
             <Route
               path="/transactions"
               element={<Navigate to="/dashboard-v4/transactions" replace />}

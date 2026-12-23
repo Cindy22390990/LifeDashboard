@@ -7,6 +7,10 @@ import { FeaturePageHeader } from '../../../components/dashboard-v4/common/Featu
 import { useCreateCategoryMutation } from '../../../../hooks/dashboardV4/useCreateCategoryMutation';
 import { useCategoriesReadQuery } from '../../../../hooks/dashboardV4/useCategoriesReadQuery';
 import { useDeleteCategoryMutation } from '../../../../hooks/dashboardV4/useDeleteCategoryMutation';
+import { useCategoryLimitsQuery } from '../../../../hooks/dashboardV4/useCategoryLimits';
+import { formatCurrency } from '../../../../i18n/formatters';
+import { usePreferenceQuery } from '../../../../hooks/dashboardV4/usePreferenceQuery';
+import { useSetDefaultExpenseCategoryMutation } from '../../../../hooks/dashboardV4/useSetDefaultExpenseCategoryMutation';
 import { useUpdateCategoryMutation } from '../../../../hooks/dashboardV4/useUpdateCategoryMutation';
 import type { V4CategoryReadViewModel } from '../../../../mappers/dashboardV4';
 import './CategoriesPage.css';
@@ -54,6 +58,15 @@ function createCategoryDraft(category: V4CategoryReadViewModel): CategoryDraft {
   };
 }
 
+function getLocalToday() {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 export function CategoriesPage() {
   const categoriesQuery = useCategoriesReadQuery();
   const categories = categoriesQuery.data ?? [];
@@ -66,6 +79,22 @@ export function CategoriesPage() {
   const createCategoryMutation = useCreateCategoryMutation();
   const deleteCategoryMutation = useDeleteCategoryMutation();
   const updateCategoryMutation = useUpdateCategoryMutation();
+  const preferenceQuery = usePreferenceQuery();
+  const limitsQuery = useCategoryLimitsQuery(getLocalToday());
+  // 只有可設定額度的分類才會有項目。
+  const limitItems = new Map(
+    limitsQuery.data?.items.map((item) => [item.categoryId, item]),
+  );
+  const getLimitText = (categoryId: string) => {
+    const item = limitItems.get(categoryId);
+    if (!item) return '';
+    return item.limit === null
+      ? '（未設個別額度）'
+      : `（額度 ${formatCurrency(item.limit, 'zh-TW')}）`;
+  };
+  const setDefaultCategoryMutation = useSetDefaultExpenseCategoryMutation();
+  const defaultCategoryId =
+    preferenceQuery.data?.defaultExpenseCategoryId ?? null;
   const errorMessage =
     categoriesQuery.error?.detail ||
     '無法載入分類資料，請稍後再試。';
@@ -168,7 +197,7 @@ export function CategoriesPage() {
         title="分類管理"
       />
       <div className="categories-page__toolbar">
-        <p>選擇分類以編輯名稱、圖示與支援類型。</p>
+        <p>選擇分類以編輯名稱、圖示、預算歸屬與支援類型。</p>
         <button
           className="categories-page__primary-button"
           onClick={openCreateDialog}
@@ -219,6 +248,11 @@ export function CategoriesPage() {
         </div>
       </DashboardCard>
       <DashboardCard id="category-list" title="分類清單">
+        {setDefaultCategoryMutation.error && (
+          <p className="categories-page__notice" role="alert">
+            {setDefaultCategoryMutation.error.detail}
+          </p>
+        )}
         {categoriesQuery.isPending && (
           <p role="status">正在載入分類資料…</p>
         )}
@@ -249,8 +283,25 @@ export function CategoriesPage() {
                   <strong className="categories-page__name">
                     <span aria-hidden="true">{category.icon}</span>
                     {category.name}
+                    {category.id === defaultCategoryId && (
+                      <small>［預設支出分類］</small>
+                    )}
                   </strong>
                   <div className="categories-page__item-actions">
+                    {preferenceQuery.isSuccess
+                      && (category.supportsExpense
+                        || category.id === defaultCategoryId) && (
+                      <button
+                        className="categories-page__secondary-button"
+                        disabled={setDefaultCategoryMutation.isPending}
+                        onClick={() => setDefaultCategoryMutation.mutate(
+                          category.id === defaultCategoryId ? null : category.id,
+                        )}
+                        type="button"
+                      >
+                        {category.id === defaultCategoryId ? '取消預設' : '設為預設'}
+                      </button>
+                    )}
                     <button
                       className="categories-page__secondary-button"
                       onClick={() => openEditDialog(category)}
@@ -272,8 +323,9 @@ export function CategoriesPage() {
                   支援類型：<span>{getSupportedTransactionTypes(category)}</span>
                 </p>
                 <p>
-                  現有 API 預算分類：
+                  預算歸屬：
                   <span>{bucketTypeLabels[category.bucketTypeName] ?? '未識別'}</span>
+                  {getLimitText(category.id)}
                 </p>
                 <p>本期使用次數：<span>{category.usageCount} 筆</span></p>
               </li>
@@ -379,7 +431,6 @@ function CategoryDialog({
       role="presentation"
     >
       <section
-        aria-describedby={mode === 'edit' ? 'category-dialog-note' : undefined}
         aria-labelledby="category-dialog-title"
         aria-modal="true"
         className="categories-dialog"
@@ -459,29 +510,27 @@ function CategoryDialog({
             value={draft.name}
           />
         </label>
-        {mode === 'create' && (
-          <label className="categories-dialog__field">
-            <span>預算分類</span>
-            <select
-              disabled={isSaving}
-              onChange={(event) => {
-                const selectedOption = bucketTypeOptions.find(
-                  (option) => String(option.value) === event.target.value,
-                );
-                if (selectedOption) {
-                  updateDraft({ ...draft, bucketType: selectedOption.value });
-                }
-              }}
-              value={draft.bucketType}
-            >
-              {bucketTypeOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label className="categories-dialog__field">
+          <span>預算歸屬</span>
+          <select
+            disabled={isSaving}
+            onChange={(event) => {
+              const selectedOption = bucketTypeOptions.find(
+                (option) => String(option.value) === event.target.value,
+              );
+              if (selectedOption) {
+                updateDraft({ ...draft, bucketType: selectedOption.value });
+              }
+            }}
+            value={draft.bucketType}
+          >
+            {bucketTypeOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <fieldset className="categories-dialog__types">
           <legend>可使用的交易類型</legend>
           <label>
@@ -516,11 +565,6 @@ function CategoryDialog({
         {saveError && (
           <p className="categories-page__notice" role="alert">
             {saveError}
-          </p>
-        )}
-        {mode === 'edit' && (
-          <p className="categories-page__notice" id="category-dialog-note" role="status">
-            儲存時會保留此分類既有的預算分類設定。
           </p>
         )}
         <div className="categories-dialog__actions">

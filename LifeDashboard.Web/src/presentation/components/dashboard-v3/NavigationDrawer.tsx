@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   changeAppLanguage,
@@ -6,58 +6,47 @@ import {
   supportedLanguages,
 } from '../../../i18n';
 import { useAuthStore } from '../../../application/stores/authStore';
+import { getNameInitial, useDisplayName } from '../../../hooks/dashboardV4/useProfile';
 import { usePrivacyDisplayStore } from '../../stores/privacyDisplayStore';
 import './NavigationDrawer.css';
 
 interface NavigationDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onReportsClick: () => void;
 }
 
 const primaryNavigation = [
-  { key: 'dashboard', icon: '⌂', active: true, to: '/dashboard' },
-  { key: 'ledger', icon: '≡', active: false, to: '/dashboard-v4/transactions' },
-  { key: 'accounts', icon: '▣', active: false, to: '/dashboard-v4/accounts' },
-  { key: 'goals', icon: '◎', active: false, to: '/dashboard-v4/goals' },
-  { key: 'reports', icon: '▤', active: false },
+  { key: 'dashboard', icon: '⌂', to: '/dashboard' },
+  { key: 'ledger', icon: '≡', to: '/dashboard-v4/transactions' },
+  { key: 'accounts', icon: '▣', to: '/dashboard-v4/accounts' },
+  { key: 'goals', icon: '◎', to: '/dashboard-v4/goals' },
+  { key: 'reports', icon: '▤', to: '/dashboard-v4/reports' },
 ];
 
 const managementNavigation = [
-  { key: 'budgets', icon: '◷' },
-  { key: 'fixedCommitments', icon: '▣' },
-  { key: 'categories', icon: '◇' },
+  { key: 'budgets', icon: '◷', to: '/dashboard-v4/budget' },
+  { key: 'fixedCommitments', icon: '▣', to: '/dashboard-v4/recurring' },
+  { key: 'categories', icon: '◇', to: '/dashboard-v4/categories' },
 ];
 
 export default function NavigationDrawer({
   isOpen,
   onClose,
-  onReportsClick,
 }: NavigationDrawerProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const displayName = useDisplayName();
+  const { pathname } = useLocation();
   const activeLanguage = i18n.resolvedLanguage ?? i18n.language;
   const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const toggleVisibility = usePrivacyDisplayStore((state) => state.toggleVisibility);
   const logout = useAuthStore((state) => state.logout);
 
-  const handlePrimaryNavigation = (item: typeof primaryNavigation[number]) => {
-    if (item.key === 'reports') {
-      onReportsClick();
-      return;
-    }
-
-    const routeByKey: Partial<Record<typeof item.key, string>> = {
-      dashboard: '/dashboard',
-      ledger: '/dashboard-v4/transactions',
-      accounts: '/dashboard-v4/accounts',
-      goals: '/dashboard-v4/goals',
-    };
-    const route = routeByKey[item.key];
-    if (!route) return;
-
+  const isActive = (to: string) =>
+    pathname === to || pathname.startsWith(`${to}/`);
+  const handleNavigation = (to: string) => {
     onClose();
-    navigate(route);
+    navigate(to);
   };
 
   const handleLogout = () => {
@@ -100,10 +89,10 @@ export default function NavigationDrawer({
           </p>
           {primaryNavigation.map((item) => (
             <button
-              aria-current={item.active ? 'page' : undefined}
-              className={`v3-navigation-drawer__item${item.active ? ' is-active' : ''}`}
+              aria-current={isActive(item.to) ? 'page' : undefined}
+              className={`v3-navigation-drawer__item${isActive(item.to) ? ' is-active' : ''}`}
               key={item.key}
-              onClick={() => handlePrimaryNavigation(item)}
+              onClick={() => handleNavigation(item.to)}
               type="button"
             >
               <span aria-hidden="true">{item.icon}</span>
@@ -114,7 +103,13 @@ export default function NavigationDrawer({
             {t('navigation.sections.management')}
           </p>
           {managementNavigation.map((item) => (
-            <button className="v3-navigation-drawer__item" key={item.key} type="button">
+            <button
+              aria-current={isActive(item.to) ? 'page' : undefined}
+              className={`v3-navigation-drawer__item${isActive(item.to) ? ' is-active' : ''}`}
+              key={item.key}
+              onClick={() => handleNavigation(item.to)}
+              type="button"
+            >
               <span aria-hidden="true">{item.icon}</span>
               {t(`navigation.items.${item.key}`)}
             </button>
@@ -122,7 +117,12 @@ export default function NavigationDrawer({
           <p className="v3-navigation-drawer__section-label">
             {t('navigation.sections.system')}
           </p>
-          <button className="v3-navigation-drawer__item" type="button">
+          <button
+            aria-current={isActive('/dashboard-v4/settings') ? 'page' : undefined}
+            className={`v3-navigation-drawer__item${isActive('/dashboard-v4/settings') ? ' is-active' : ''}`}
+            onClick={() => handleNavigation('/dashboard-v4/settings')}
+            type="button"
+          >
             <span aria-hidden="true">⚙</span>
             {t('navigation.items.settings')}
           </button>
@@ -193,13 +193,19 @@ export default function NavigationDrawer({
             {t('navigation.items.logout')}
           </button>
         </nav>
-        <div className="v3-navigation-drawer__profile">
-          <span className="v3-navigation-drawer__avatar" aria-hidden="true">C</span>
+        <button
+          className="v3-navigation-drawer__profile"
+          onClick={() => handleNavigation('/dashboard-v4/settings')}
+          type="button"
+        >
+          <span className="v3-navigation-drawer__avatar" aria-hidden="true">
+            {getNameInitial(displayName)}
+          </span>
           <span>
-            <strong>Cindy</strong>
+            <strong>{displayName}</strong>
             <small>{t('navigation.personalAccount')}</small>
           </span>
-        </div>
+        </button>
       </aside>
     </>
   );

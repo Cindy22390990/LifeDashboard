@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '../../i18n/formatters';
+import { getNameInitial, useDisplayName } from '../../hooks/dashboardV4/useProfile';
 import NavigationDrawer from '../components/dashboard-v3/NavigationDrawer';
+// 頂欄樣式與 --v3-* 色票定義在此檔，殼層內所有頁面都依賴它。
+import '../pages/DashboardV3Page.css';
 
 function getLocalDateIso(): string {
   const date = new Date();
@@ -18,13 +21,11 @@ export interface DashboardShellOutletContext {
 
 export function DashboardShell() {
   const location = useLocation();
+  const displayName = useDisplayName();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [businessDate, setBusinessDate] = useState<string | null>(() =>
-    [
-      '/dashboard-v4/transactions',
-      '/dashboard-v4/accounts',
-      '/dashboard-v4/goals',
-    ].includes(location.pathname)
+    // 首頁與 V3 頁面會自行設定營業日，其餘頁面顯示今天。
+    location.pathname.startsWith('/dashboard-v4/')
       ? getLocalDateIso()
       : null,
   );
@@ -34,14 +35,6 @@ export function DashboardShell() {
     () => ({ setBusinessDate }),
     [setBusinessDate],
   );
-
-  const handleReportsClick = () => {
-    setIsDrawerOpen(false);
-    document.getElementById('reports-placeholder')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  };
 
   return (
     <div className="dashboard-v3 dashboard-shell">
@@ -69,7 +62,9 @@ export function DashboardShell() {
               })}
             </time>
           )}
-          <span className="dashboard-v3__user-avatar" aria-label="Cindy">C</span>
+          <span className="dashboard-v3__user-avatar" aria-label={displayName} role="img">
+            {getNameInitial(displayName)}
+          </span>
         </div>
       </header>
 
@@ -81,7 +76,6 @@ export function DashboardShell() {
         <NavigationDrawer
           isOpen={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
-          onReportsClick={handleReportsClick}
         />
       </div>
     </div>

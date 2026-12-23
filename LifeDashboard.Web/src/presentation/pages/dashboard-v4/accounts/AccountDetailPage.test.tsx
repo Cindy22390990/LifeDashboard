@@ -51,7 +51,6 @@ const mocks = vi.hoisted(() => ({
     fetchNextPage: vi.fn(),
     isFetchingNextPage: false,
   },
-  isAmountHidden: false,
 }));
 
 vi.mock('../../../../hooks/dashboardV4/useAccountDetailQuery', () => ({
@@ -60,12 +59,6 @@ vi.mock('../../../../hooks/dashboardV4/useAccountDetailQuery', () => ({
 
 vi.mock('../../../../hooks/dashboardV4/useTransactionsInfiniteQuery', () => ({
   useTransactionsInfiniteQuery: () => mocks.transactionsQuery,
-}));
-
-vi.mock('../../../stores/privacyDisplayStore', () => ({
-  usePrivacyDisplayStore: (
-    selector: (state: { isAmountHidden: boolean }) => boolean,
-  ) => selector({ isAmountHidden: mocks.isAmountHidden }),
 }));
 
 describe('AccountDetailPage', () => {
@@ -85,7 +78,6 @@ describe('AccountDetailPage', () => {
     mocks.accountQuery.isError = false;
     mocks.transactionsQuery.hasNextPage = false;
     mocks.transactionsQuery.fetchNextPage.mockClear();
-    mocks.isAmountHidden = false;
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -155,20 +147,5 @@ describe('AccountDetailPage', () => {
     act(() => loadMore.click());
 
     expect(mocks.transactionsQuery.fetchNextPage).toHaveBeenCalledOnce();
-  });
-
-  it('masks account and summary amounts when privacy mode is enabled', () => {
-    mocks.isAmountHidden = true;
-    renderPage();
-
-    const balance = container.querySelector(
-      '.account-detail-page__balance strong',
-    )?.textContent;
-    const summary = container.querySelector(
-      '.account-detail-page__summary',
-    )?.textContent;
-    expect(balance).not.toContain('1,234');
-    expect(summary).not.toContain('1,500');
-    expect(summary).not.toContain('350');
   });
 });

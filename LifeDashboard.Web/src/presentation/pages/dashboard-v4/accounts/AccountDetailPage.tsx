@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { formatSensitiveMoney } from '../../../../i18n/formatters';
+import { formatCurrency } from '../../../../i18n/formatters';
 import { useAccountDetailQuery, type AccountDetailQueryData } from '../../../../hooks/dashboardV4/useAccountDetailQuery';
 import { useTransactionsInfiniteQuery } from '../../../../hooks/dashboardV4/useTransactionsInfiniteQuery';
 import { mapTransactionDateGroups, mapTransactionListResponse } from '../transactions/transactionMapper';
 import { TransactionDateGroup } from '../../../components/dashboard-v4/transactions/TransactionDateGroup';
-import { usePrivacyDisplayStore } from '../../../stores/privacyDisplayStore';
 import { ACCOUNT_ICON_REGISTRY, resolveAccountIconKey } from '../../../../domain/accountIcons';
 import type { AccountTypeMutationValue } from '../../../../api/dashboard-v4/dto/accountMutationDto';
 import './AccountDetailPage.css';
@@ -44,7 +43,6 @@ function AccountDetailMessage({
 }
 
 function AccountDetailContent({ account }: { account: AccountDetailQueryData }) {
-  const isAmountHidden = usePrivacyDisplayStore((state) => state.isAmountHidden);
   const transactionsQuery = useTransactionsInfiniteQuery({
     accountId: account.id,
   });
@@ -94,7 +92,7 @@ function AccountDetailContent({ account }: { account: AccountDetailQueryData }) 
       <section className="account-detail-page__balance" aria-label="帳戶餘額">
         <p>目前餘額</p>
         <strong>
-          {formatSensitiveMoney(account.balance, 'zh-TW', isAmountHidden)}
+          {formatCurrency(account.balance, 'zh-TW')}
         </strong>
       </section>
 
@@ -106,20 +104,18 @@ function AccountDetailContent({ account }: { account: AccountDetailQueryData }) 
           <div>
             <p>收入</p>
             <strong>
-              {formatSensitiveMoney(
+              {formatCurrency(
                 transactionSummary.income,
                 'zh-TW',
-                isAmountHidden,
               )}
             </strong>
           </div>
           <div>
             <p>支出</p>
             <strong>
-              {formatSensitiveMoney(
+              {formatCurrency(
                 transactionSummary.expense,
                 'zh-TW',
-                isAmountHidden,
               )}
             </strong>
           </div>

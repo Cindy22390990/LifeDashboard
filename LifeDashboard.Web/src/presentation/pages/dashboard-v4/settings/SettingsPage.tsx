@@ -2,6 +2,7 @@ import { DashboardCard } from '../../../components/dashboard-v4/common/Dashboard
 import { FilterChip } from '../../../components/dashboard-v4/common/FilterChip';
 import { FeatureComingSoon } from '../../../components/dashboard-v4/common/FeatureComingSoon';
 import { FeaturePageHeader } from '../../../components/dashboard-v4/common/FeaturePageHeader';
+import { ProfileCard } from './ProfileCard';
 
 export function SettingsPage() {
   return (
@@ -11,12 +12,7 @@ export function SettingsPage() {
         title="設定"
       />
       <div className="v4-feature-grid">
-        <DashboardCard id="profile-settings" title="個人資料">
-          <FeatureComingSoon
-            description="個人帳戶資料檢視與編輯介面準備中。"
-            title="個人資料設定準備中"
-          />
-        </DashboardCard>
+        <ProfileCard />
         <DashboardCard id="quick-create-settings" title="快速記帳預設">
           <FeatureComingSoon
             description="預設支出帳戶與預設分類設定介面準備中。"

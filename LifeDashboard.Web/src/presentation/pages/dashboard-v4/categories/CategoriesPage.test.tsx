@@ -27,6 +27,12 @@ const mocks = vi.hoisted(() => ({
     mutate: vi.fn(),
     reset: vi.fn(),
   },
+  setDefaultMutation: {
+    error: undefined as ApiError | undefined,
+    isPending: false,
+    mutate: vi.fn(),
+  },
+  defaultCategoryId: null as string | null,
   deleteMutation: {
     error: undefined as ApiError | undefined,
     isPending: false,
@@ -45,6 +51,26 @@ vi.mock('../../../../hooks/dashboardV4/useCategoriesReadQuery', () => ({
     isSuccess: true,
     refetch: vi.fn(),
   }),
+}));
+
+vi.mock('../../../../hooks/dashboardV4/useCategoryLimits', () => ({
+  useCategoryLimitsQuery: () => ({
+    data: { items: [{ categoryId: 'category-id', limit: 8000 }] },
+  }),
+}));
+
+vi.mock('../../../../hooks/dashboardV4/usePreferenceQuery', () => ({
+  usePreferenceQuery: () => ({
+    data: {
+      defaultExpenseAccountId: null,
+      defaultExpenseCategoryId: mocks.defaultCategoryId,
+    },
+    isSuccess: true,
+  }),
+}));
+
+vi.mock('../../../../hooks/dashboardV4/useSetDefaultExpenseCategoryMutation', () => ({
+  useSetDefaultExpenseCategoryMutation: () => mocks.setDefaultMutation,
 }));
 
 vi.mock('../../../../hooks/dashboardV4/useCreateCategoryMutation', () => ({
@@ -66,6 +92,8 @@ describe('CategoriesPage category mutations', () => {
 
   beforeEach(() => {
     mocks.categories = [];
+    mocks.defaultCategoryId = null;
+    mocks.setDefaultMutation.mutate.mockReset();
     mocks.createMutation.error = undefined;
     mocks.createMutation.isPending = false;
     mocks.createMutation.mutate.mockReset();
@@ -217,7 +245,11 @@ describe('CategoriesPage category mutations', () => {
     act(() => getButton('編輯').click());
     expect(container.querySelector('[role="dialog"]')?.textContent)
       .toContain('編輯分類');
-    expect(container.querySelectorAll('[role="dialog"] select')).toHaveLength(1);
+    const selects = container.querySelectorAll<HTMLSelectElement>(
+      '[role="dialog"] select',
+    );
+    expect(selects).toHaveLength(2);
+    setValue(selects[1], '2');
 
     const nameInput = container.querySelector<HTMLInputElement>(
       'input[placeholder="例如：餐飲、交通、薪資"]',
@@ -235,7 +267,7 @@ describe('CategoriesPage category mutations', () => {
         request: {
           name: 'Dining updated',
           icon: '🍱',
-          bucketType: 1,
+          bucketType: 2,
           supportsExpense: true,
           supportsIncome: false,
         },
@@ -248,6 +280,30 @@ describe('CategoriesPage category mutations', () => {
     });
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(mocks.createMutation.mutate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null, '設為預設', 'category-id'],
+    ['category-id', '取消預設', null],
+  ])('toggles the default expense category from %s', async (current, label, next) => {
+    mocks.defaultCategoryId = current;
+    mocks.categories = [{
+      id: 'category-id',
+      name: 'Dining',
+      icon: '🍱',
+      bucketType: 1,
+      bucketTypeName: 'Living',
+      supportsExpense: true,
+      supportsIncome: false,
+      usageCount: 0,
+    }];
+    await renderPage();
+
+    expect(container.textContent?.includes('［預設支出分類］')).toBe(current !== null);
+    expect(container.textContent).toContain('（額度 $8,000.00）');
+    act(() => getButton(label).click());
+
+    expect(mocks.setDefaultMutation.mutate).toHaveBeenCalledWith(next);
   });
 
   it('opens a delete confirmation dialog without using the native confirm', async () => {
