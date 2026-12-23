@@ -1,0 +1,470 @@
+/* 色票沿用 DashboardShell（.dashboard-v3）的 --v3-* 變數。 */
+.home-page {
+  --home-expense: #94a3b8;
+  --home-transfer: #6366f1;
+  --home-fixed: #d97706;
+
+  display: grid;
+  width: min(100% - 48px, 1080px);
+  gap: 14px;
+  margin: 0 auto;
+  padding: 16px 0 24px;
+}
+
+.home-page h1,
+.home-page h2,
+.home-page p,
+.home-page ul {
+  margin: 0;
+  padding: 0;
+}
+
+.home-page ul {
+  list-style: none;
+}
+
+.home-page button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-page button:focus-visible,
+.home-page a:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+.home-page__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-page__header h1 {
+  color: var(--v3-text-primary);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+.home-page__header h1 span {
+  color: var(--v3-text-muted);
+  font-weight: 500;
+}
+
+.home-page__privacy {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  color: var(--v3-text-secondary);
+  background: transparent;
+}
+
+.home-page__privacy svg {
+  width: 20px;
+  height: 20px;
+}
+
+.home-card {
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--v3-border);
+  border-radius: 16px;
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow);
+}
+
+.home-link {
+  color: var(--v3-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-inline-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--v3-danger);
+  font-size: 13px;
+}
+
+.home-inline-error button {
+  padding: 4px 10px;
+  border: 1px solid currentcolor;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+}
+
+/* 雙卡 */
+.home-page__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-stat {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+}
+
+.home-stat h2,
+.home-stat p {
+  color: var(--v3-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+.home-stat strong {
+  max-width: 100%;
+  color: var(--v3-text-secondary);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.home-stat.is-primary strong {
+  color: var(--v3-accent);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.home-stat.is-overspent h2,
+.home-stat.is-overspent strong {
+  color: var(--v3-danger);
+}
+
+/* 月曆＋當日明細 */
+.home-page__activity {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 14px;
+}
+
+.home-calendar__heading,
+.home-calendar__navigation,
+.home-calendar__legend,
+.home-calendar__legend li {
+  display: flex;
+  align-items: center;
+}
+
+.home-calendar__heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+
+.home-calendar__navigation button {
+  min-width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--v3-text-secondary);
+  background: transparent;
+}
+
+.home-calendar__navigation .home-calendar__month {
+  padding: 0 6px;
+  color: var(--v3-text-primary);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.home-calendar__legend {
+  gap: 10px;
+  color: var(--v3-text-muted);
+  font-size: 12px;
+}
+
+.home-calendar__legend li {
+  gap: 4px;
+}
+
+.home-calendar__weekdays,
+.home-calendar__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+
+.home-calendar__weekdays {
+  color: var(--v3-text-muted);
+  font-size: 12px;
+}
+
+.home-day {
+  display: grid;
+  height: 50px;
+  min-width: 0;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 0 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--v3-text-primary);
+  background: transparent;
+}
+
+.home-day:hover {
+  background: var(--v3-canvas);
+}
+
+.home-day.is-today .home-day__number {
+  color: var(--v3-accent);
+  font-weight: 750;
+}
+
+.home-day.is-selected {
+  border-color: var(--v3-accent);
+  background: var(--v3-accent-soft);
+}
+
+.home-day.is-outside {
+  opacity: 0.35;
+}
+
+.home-day__number {
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.home-day__dots {
+  display: flex;
+  height: 7px;
+  align-items: center;
+  gap: 3px;
+}
+
+.home-day__net {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--v3-text-muted);
+  font-size: 11px;
+  line-height: 13px;
+  text-overflow: ellipsis;
+}
+
+.home-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.home-dot.is-income { background: var(--v3-income); }
+.home-dot.is-expense { background: var(--home-expense); }
+.home-dot.is-overspent { background: var(--v3-danger); }
+.home-dot.is-transfer { background: var(--home-transfer); }
+.home-dot.is-fixed { border: 1.5px solid var(--home-fixed); }
+
+.home-day-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-day-panel h2 {
+  color: var(--v3-text-primary);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+.home-day-panel h2 small {
+  margin-left: 6px;
+  color: var(--v3-accent);
+  font-size: 12px;
+}
+
+.home-day-panel__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--v3-border);
+  color: var(--v3-text-secondary);
+  font-size: 13px;
+}
+
+.home-day-panel__empty {
+  color: var(--v3-text-muted);
+  font-size: 13px;
+}
+
+.home-day-panel__list {
+  display: grid;
+  gap: 8px;
+}
+
+.home-day-panel__list li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.home-day-panel__icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--v3-text-secondary);
+  background: var(--v3-canvas);
+}
+
+.home-day-panel__name {
+  display: grid;
+  line-height: 1.35;
+}
+
+.home-day-panel__name strong,
+.home-day-panel__name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-day-panel__name strong {
+  color: var(--v3-text-primary);
+  font-weight: 600;
+}
+
+.home-day-panel__name small {
+  color: var(--v3-text-muted);
+}
+
+.home-day-panel__amount {
+  color: var(--v3-text-primary);
+  font-weight: 600;
+}
+
+.home-day-panel .is-income {
+  color: var(--v3-income);
+}
+
+.home-day-panel .is-transfer {
+  color: var(--home-transfer);
+}
+
+.home-day-panel__fixed {
+  display: grid;
+  gap: 4px;
+  color: var(--v3-text-secondary);
+  font-size: 12px;
+}
+
+.home-day-panel__fixed li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-day-panel__fixed .home-dot {
+  margin-right: 6px;
+}
+
+.home-day-panel__actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.home-button {
+  min-height: 40px;
+  border: 1px solid var(--v3-border);
+  border-radius: 12px;
+  color: var(--v3-text-primary);
+  background: var(--v3-surface);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.home-button.is-primary {
+  border-color: var(--v3-accent);
+  color: #fff;
+  background: var(--v3-accent);
+}
+
+.home-page__fab {
+  position: fixed;
+  z-index: 30;
+  right: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: none;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--v3-accent);
+  box-shadow: 0 8px 24px rgb(4 120 87 / 35%);
+}
+
+/* 與 useMobileViewport 的 700px 斷點一致。 */
+@media (max-width: 700px) {
+  .home-page {
+    width: calc(100% - 32px);
+    gap: 12px;
+    padding: 12px 0 96px;
+  }
+
+  .home-page__header h1 {
+    font-size: 15px;
+  }
+
+  .home-page__stats {
+    gap: 10px;
+  }
+
+  .home-card {
+    padding: 12px 14px;
+  }
+
+  .home-stat strong,
+  .home-stat.is-primary strong {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .home-page__activity {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .home-day {
+    height: 44px;
+    align-content: center;
+    padding: 0;
+  }
+
+  .home-day-panel__actions {
+    display: none;
+  }
+
+  .home-page .home-page__fab {
+    display: block;
+    font-size: 28px;
+    line-height: 1;
+  }
+}
