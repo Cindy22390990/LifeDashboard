@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { formatDate } from '../../i18n/formatters';
 import { getNameInitial, useDisplayName } from '../../hooks/dashboardV4/useProfile';
 import NavigationDrawer from '../components/dashboard-v3/NavigationDrawer';
-// 頂欄樣式與 --v3-* 色票定義在此檔，殼層內所有頁面都依賴它。
-import '../pages/DashboardV3Page.css';
+import './DashboardShell.css';
 
 function getLocalDateIso(): string {
   const date = new Date();
