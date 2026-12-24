@@ -69,23 +69,23 @@ The following status labels are used:
 
 | Document | Type | Status | Evidence | Missing / Recommendation |
 |---|---|---|---|---|
-| DashboardV3FeatureCompletionAudit.md | Audit | Covered / Historical | It records `/dashboard-v3` Mock-backed state accurately; code still has Mock route | Retain as historical audit. |
-| DashboardV3SummaryReleaseChecklist.md | Release Checklist | Partial | V3 summary API/tests exist | Mock cutover and remaining UI sections are incomplete. |
+| DashboardV3FeatureCompletionAudit.md | Audit | Covered / Historical | At the audit date, it recorded `/dashboard-v3` as Mock-backed and accurately captured the pre-cleanup frontend route state | Retain as historical audit. |
+| DashboardV3SummaryReleaseChecklist.md | Release Checklist | Partial | V3 summary API/tests exist | At the audit date, Mock cutover and remaining UI sections were incomplete; this is pre-V4-cleanup evidence. |
 | DashboardV3BackendContractSpecification.md | Contract | Implemented / Partial | V3 summary/calendar APIs exist | Calendar and summary contract parts vary; keep V3-only. |
 | DashboardV3BackendContractGapAnalysis.md | Gap Analysis | Historical | Evidence predates later V3/V4 changes | Reconcile before reuse. |
-| DashboardV3FrontendContractSpecification.md | Contract | Partial | V3 mapper and components exist | Route remains Mock-backed in the current audit. |
-| DashboardV3FrontendIntegrationSpec.md | Integration Spec | Partial / Historical | UI components and API data source exist | Some sections use Mock/pending. |
+| DashboardV3FrontendContractSpecification.md | Contract | Partial / Historical | Pre-cleanup V3 mapper and component evidence existed | The audited route was Mock-backed at that time, before the V4 frontend migration. |
+| DashboardV3FrontendIntegrationSpec.md | Integration Spec | Partial / Historical | Pre-cleanup UI components and API data source evidence existed | Some sections recorded Mock/pending state for the migration period. |
 | DashboardV3BackendIntegrationImplementationSpec.md | Implementation Spec | Implemented / Partial | Backend summary/calendar code exists | Not all planned V3 sections are complete. |
 | DashboardV3BackendIntegrationPlan.md | Plan | Historical / Partial | Corresponding backend pieces exist | Do not treat remaining plan items as done. |
-| DashboardV3BackendProductionReadinessReview.md | Readiness Review | Partial | APIs and tests exist; build/test suite passes | Route and UI cutover remain incomplete. |
+| DashboardV3BackendProductionReadinessReview.md | Readiness Review | Partial / Historical | APIs and tests exist; build/test suite passed at the audit date | At that time, route and UI cutover were incomplete; this does not describe the cleaned-up V4 frontend. |
 | DashboardV3BackendSprint1ImplementationSpec.md | Sprint Spec | Implemented / Partial | Core backend V3 structures exist | Sprint history only. |
-| DashboardV3CalendarImplementationSpec.md | Implementation Spec | Partial / Changed | Calendar backend/controllers/tests exist for V3 | Verify frontend route status. |
-| DashboardV3ApiOnlyMigrationPlan.md | Migration Plan | Partial | V3 API classes exist | Mock route still injected in `AuthApp`. |
+| DashboardV3CalendarImplementationSpec.md | Implementation Spec | Partial / Changed | Calendar backend/controllers/tests exist for V3 | Preserve the historical frontend route status at the time of this audit. |
+| DashboardV3ApiOnlyMigrationPlan.md | Migration Plan | Partial / Historical | V3 API classes exist | At the audit date, the Mock route was injected in `AuthApp`; this describes the pre-cleanup frontend state. |
 | DashboardV3ApiUiVerification.md | Verification | Partial / Historical | API/UI mapping files exist | Route verification findings may supersede older status. |
 | DashboardV3DataArchitectureSpec.md | Architecture Spec | Partial | EF Core and read models exist | Not all architecture recommendations are current. |
-| DashboardV3DataSourceCutoverAnalysis.md | Cutover Analysis | Partial / Historical | API and Mock sources both exist | Mock route is still active. |
+| DashboardV3DataSourceCutoverAnalysis.md | Cutover Analysis | Partial / Historical | Historical evidence captured both API and Mock sources | The Mock route was active at the audit date before the frontend cutover cleanup. |
 | DashboardV3Step1ContractVerification.md | Verification | Historical | Contract verification evidence exists | Verify against later contract changes. |
-| DashboardV3UXDesignSpec.md | Design Spec | Implemented / Partial | V3 page/components exist | Some widgets remain mock/pending. |
+| DashboardV3UXDesignSpec.md | Design Spec | Implemented / Partial / Historical | The audit captured pre-cleanup V3 page/component evidence | At that time, some widgets were mock/pending; they are not current V4 frontend references. |
 | DashboardV3SummaryReleaseChecklist.md | Release Checklist | Partial | V3 summary endpoint/tests exist | UI integration not complete. |
 | DashboardSummaryApiContract.md | V3 Contract | Frozen V3 / Legacy | `/api/dashboard/v3/summary` implementation and tests exist | V4 Summary contract is separate. |
 | Phase5ApiContractDecisionADR.md | ADR | Implemented / Historical | Phase 5 Dashboard legacy contract exists | Keep with Phase 5 scope label. |
@@ -204,10 +204,10 @@ The following status labels are used:
    - `/api/dashboard/summary` now uses the frozen V4 three-field contract.
    - Legacy controller tests and frontend state had to be reclassified.
 
-2. **V3 route mock dependency**
-   - `/dashboard-v3` route is still Mock-backed.
-   - `/dashboard` uses legacy or V3 data paths inconsistently.
-   - Existing V3 UI completion should not be counted as API integration.
+2. **Historical V3 route mock dependency**
+   - At the 2026-11-27 audit date, `/dashboard-v3` was Mock-backed.
+   - At that audit date, `/dashboard` used legacy or V3 data paths inconsistently.
+   - Pre-cleanup V3 UI completion was not counted as backend API integration.
 
 3. **Feature status staleness**
    - `DashboardV4FeatureImplementationStatus.md` predates Accounts/Categories/Summary implementation.
@@ -256,7 +256,7 @@ Immediate document updates needed:
 | V4 Home | Covered / Partial | Home service and V4 tests exist |
 | V4 Quick Create | Covered | QuickCreate tests in `V4TransactionApiTests.cs` |
 | V3 Dashboard Summary | Covered | `DashboardV3SummaryApiTests.cs` |
-| V3 Calendar | Covered / Partial | Calendar API tests exist; frontend route still Mock-backed |
+| V3 Calendar | Covered / Partial / Historical | Calendar API tests exist; the frontend route was Mock-backed at the audit date, before V4 frontend cleanup |
 | Budget Radar | Covered | Budget Radar service/query/API tests |
 | Goal Deposit/Purchase | Covered | Goal deposit/purchase API tests |
 | Account negative balance | Covered | Account API tests |
