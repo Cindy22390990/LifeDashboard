@@ -30,7 +30,7 @@ The project is in a **mixed integration stage**:
 - The V4 shell, navigation and shared UI components exist.
 - Goal, Budget, Reports and Settings remain partial or skeleton-level.
 - Documentation governance has progressed further than implementation in some areas.
-- V3 `/dashboard-v3` remains heavily Mock-backed.
+- Historical / pre-cleanup: as of the 2026-11-30 audit date, V3 `/dashboard-v3` was heavily Mock-backed.
 
 Current phase:
 
@@ -65,8 +65,8 @@ Evidence:
 
 Limitations:
 
-- V3 `/dashboard-v3` currently uses Mock DataSource.
-- Legacy `/dashboard` uses legacy summary/widgets and has not been cut over completely.
+- At the 2026-11-30 audit date, V3 `/dashboard-v3` used a Mock DataSource.
+- At that audit date, legacy `/dashboard` used legacy summary/widgets and had not been cut over completely.
 - Dashboard Summary does not include Budget, Goals or Recent Activity.
 
 ### Transaction
@@ -280,16 +280,16 @@ UI:
 - Substantial V3 UI is present.
 - Hero, account, recent activity, budget, goals and calendar components exist.
 
-Mock status:
+Historical / pre-cleanup mock status:
 
-- `/dashboard-v3` route is still injected with `MockDashboardDataSource`.
-- Mock account, transaction, budget and goal data remain active on that route.
+- At the 2026-11-30 audit date, `/dashboard-v3` was injected with `MockDashboardDataSource`.
+- At that audit date, Mock account, transaction, budget and goal data were active on that route.
 
 Backend integration:
 
-- V3 Summary API and mappers exist.
-- V3 route cutover is not complete.
-- Calendar and some dashboard sections remain Mock/Pending.
+- V3 Summary API evidence remains valid for the backend.
+- Pre-cleanup V3 frontend mapper/cutover evidence is retained as migration history.
+- At the audit date, Calendar and some dashboard sections remained Mock/Pending; these frontend mappers/routes were later removed.
 
 ### V4
 
@@ -400,8 +400,8 @@ The broad `DashboardV4BackendContract.md` should be treated as a partially synch
 
 Impact:
 
-- The app can appear to implement a feature while `/dashboard-v3` or legacy route still uses Mock/legacy responses.
-- Existing `/dashboard/summary` and V4 `/api/dashboard/summary` can be confused because the route existed before the frozen contract.
+- At the audit date, the app could appear to implement a feature through `/dashboard-v3` or legacy routes that used Mock/legacy responses.
+- Existing `/dashboard/summary` and V4 `/api/dashboard/summary` could be confused because the route existed before the frozen contract.
 
 Priority:
 
@@ -460,12 +460,12 @@ Unlocks:
 
 ### Priority 2
 
-Complete a V4 route-cutover/Mock removal decision for Dashboard V3.
+Historical V3/V4 route-cutover context
 
 Why:
 
-- `/dashboard-v3` remains Mock-backed.
-- Users and tests may see different UI/backend behavior.
+- At the 2026-11-30 audit date, `/dashboard-v3` was Mock-backed.
+- This historical route divergence could produce different UI/backend behavior during the V3 migration.
 
 Dependencies:
 
@@ -503,7 +503,7 @@ Unlocks:
 | Area | Status | Progress |
 |---|---|---|
 | Documentation Governance | Audit, matrix, source-of-truth and freeze plans exist | 85% |
-| Dashboard | V4 Home/Summary implemented; V3/V4 cutover incomplete | 55% |
+| Dashboard | V4 Home/Summary implemented; the 2026-11-30 V3/V4 cutover snapshot remained incomplete | 55% |
 | Transaction | Read API and frontend read slice complete; write/detail UX partial | 70% |
 | Account | Read API and frontend complete; CRUD/net-worth lifecycle pending | 65% |
 | Category | Read API and frontend complete; management semantics pending | 55% |
@@ -546,7 +546,7 @@ It is not a count of Markdown files or a claim that all planned features are com
    - Documentation governance inventory and freeze planning
 
 3. Not completed:
-   - V3 to V4 Mock/API cutover
+   - At the 2026-11-30 audit date, V3 to V4 frontend Mock/API cutover evidence remained incomplete
    - V4 Goal, Budget, Reports and Settings complete contracts
    - Full Transaction write/detail UX
    - Full Account management
@@ -555,5 +555,5 @@ It is not a count of Markdown files or a claim that all planned features are com
 
 4. Next recommendation:
    - Reconcile broad V4 documentation
-   - Complete V3/V4 route cutover
+   - Historical V3/V4 route-cutover work is superseded by the completed V4 frontend cleanup
    - Start with one pending domain only after its domain/API contract freeze
