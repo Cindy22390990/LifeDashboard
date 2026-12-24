@@ -20,8 +20,10 @@ inventory.
 - The V4 Budget page and the Dashboard V4 budget preview use the TanStack
   Query read hook. An older Zustand store/client path and a mock summary
   component remain in the frontend but have no active application importers.
-- The Legacy V3 Dashboard has a Budget widget, but the live V3 response mapper
-  currently supplies its Budget section as `pending`.
+- Historical evidence from the V3 migration: a Legacy V3 Dashboard Budget widget
+  was mapped by the pre-cleanup V3 response flow, which supplied its Budget
+  section as `pending`. This widget and mapper flow are not the current
+  frontend implementation.
 
 ## 1. Budget-related API routes
 
@@ -227,7 +229,7 @@ computed from the existing entities and read queries.
 | `presentation/pages/dashboard-v4/dashboard/DashboardPage.tsx` | **In use.** Reads Radar and prepares display values for the budget preview. |
 | `presentation/pages/dashboard-v4/dashboard/components/DashboardBudgetPreview.tsx` | **In use.** Props-only Dashboard preview with loading/error/empty/data states. |
 | `presentation/components/dashboard-v4/plan/BudgetView.tsx` | Placeholder rendering `BudgetView`; imported by `PlanPage`. |
-| `presentation/components/dashboard-v3/BudgetRadarWidget.tsx` | Legacy V3 Dashboard component. The live V3 mapper currently sets `budgetRadar` to `pending`, so the widget does not receive live Radar data through that path. |
+| `presentation/components/dashboard-v3/BudgetRadarWidget.tsx` | Historical V3 migration evidence. During the pre-cleanup phase, the V3 mapper set `budgetRadar` to `pending`, so the widget did not receive live Radar data through that flow. The V3 widget and mapper flow have since been removed. |
 | `presentation/components/dashboard/BudgetRadarSummary.tsx` | No importer found. Contains hard-coded `mockRadarVisual` status/progress and labels them as illustrative. |
 
 Budget-related calculations and view-model code:
@@ -238,8 +240,9 @@ Budget-related calculations and view-model code:
   that calculation.
 - `application/dashboard/models/DashboardViewModel.ts` defines the Legacy
   `BudgetRadarViewModel`.
-- `infrastructure/dashboard/mappers/dashboardV3ApiMapper.ts` maps live V3
-  summary data but sets `budgetRadar` to `pending`.
+- `infrastructure/dashboard/mappers/dashboardV3ApiMapper.ts` was historical
+  pre-cleanup V3 migration evidence: it mapped V3 summary data but set
+  `budgetRadar` to `pending`. The mapper is no longer part of the frontend.
 - `infrastructure/dashboard/mappers/dashboardMapper.ts` maps mock Dashboard
   data into a `BudgetRadarViewModel`.
 - `infrastructure/dashboard/mock/mockDashboardData.ts` contains mock Budget
